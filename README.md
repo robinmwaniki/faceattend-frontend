@@ -2,37 +2,41 @@
 
 React-based interfaces for FaceAttend, a kiosk-only employee attendance platform for one company operating multiple registered kiosks at one physical location.
 
-## Planned stack
+## Stack
+- React 19, TypeScript (strict), Vite
+- Vitest and Testing Library
+- ESLint and TypeScript ESLint
 
-- React
-- TypeScript
-- Vite
-- Accessible, responsive UI components
+## Current foundation
+- Accessible kiosk landing/status screen.
+- Explicit unregistered-kiosk state; no attendance can be submitted from this UI yet.
+- Shared API client with bounded request timeout and standardized error extraction.
+- Kiosk UI standards and security boundaries documented.
+- No camera capture, biometric processing, device credentials or phone-based attendance.
 
-## Planned interfaces
+## Requirements
+- Node.js 22.12 or newer
+- npm
 
-- Employee attendance kiosk experience
-- HR and system administration dashboard
-- Employee and department management
-- Kiosk administration and health monitoring
-- Attendance review, corrections and reporting
+## Local development
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
 
-## Security principles
+## Quality checks
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
 
-- The kiosk interface must not be treated as a security boundary.
-- The backend independently authenticates registered kiosk devices and enforces authorization.
-- Device credentials must not be embedded in browser JavaScript or committed to this repository.
-- Do not store biometric templates or raw face images in frontend storage.
-- Personal devices must not be able to clock attendance.
+Set `VITE_API_BASE_URL` only to a non-secret backend base URL. Never put kiosk credentials or secrets in Vite environment variables; Vite variables are exposed to browser code.
 
-A desktop kiosk wrapper may be evaluated so device credentials can use operating-system secure storage. The choice between Tauri and Electron is not final.
-
-## Repository status
-
-Foundation work has not started. UI flows, API contracts, accessibility requirements and kiosk deployment constraints must be agreed before feature implementation.
+## Security model
+The UI is not an authorization boundary. The backend must independently authenticate each registered kiosk and enforce all attendance rules. Kiosk device credentials will require an approved native/runtime integration with OS-protected storage. The browser must not retain face images or biometric templates.
 
 ## Development
-
-The `develop` branch is the integration branch. `main` is the production/release branch. Feature branches should reference a GitHub issue and target `develop`.
-
-Do not commit secrets, real employee data, biometric samples or production credentials.
+`develop` is the integration branch; `main` is the release branch. Feature branches reference GitHub issues and target `develop`.
