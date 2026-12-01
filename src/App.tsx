@@ -1,4 +1,4 @@
-import { StatusPanel } from "./components/StatusPanel";
+import { KioskStatusScreen } from "./components/KioskStatusScreen";
 
 export default function App() {
   return (
@@ -19,11 +19,7 @@ export default function App() {
         </p>
       </section>
 
-      <StatusPanel
-        title="Kiosk setup required"
-        description="This kiosk has not yet been registered with the FaceAttend backend. Attendance is unavailable until an administrator completes secure device registration."
-        tone="warning"
-      />
+      <KioskStatusScreen state="setup" />
 
       <footer className="footer">
         <span>FaceAttend · Company attendance system</span>
