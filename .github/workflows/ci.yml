@@ -34,6 +34,9 @@ jobs:
       - name: Audit installed dependencies
         run: npm audit --audit-level=high
 
+      - name: Scan resolved dependency tree with OSV
+        run: docker run --rm -v "${{ github.workspace }}:/src" -w /src ghcr.io/google/osv-scanner:v2.7.1 scan source --recursive .
+
       - name: Run ESLint
         run: npm run lint
 
@@ -45,14 +48,3 @@ jobs:
 
       - name: Build production assets
         run: npm run build
-
-  dependency-scan:
-    name: OSV dependency vulnerability scan
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Scan npm dependencies for known vulnerabilities
-        run: docker run --rm -v "${{ github.workspace }}:/src" -w /src ghcr.io/google/osv-scanner:v2.7.1 scan source --recursive .
