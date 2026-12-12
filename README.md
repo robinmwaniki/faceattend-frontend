@@ -14,6 +14,20 @@ React-based interfaces for FaceAttend, a kiosk-only employee attendance platform
 - Kiosk UI standards and security boundaries documented.
 - No camera capture, biometric processing, device credentials or phone-based attendance.
 
+## Kiosk UI flow
+
+```mermaid
+flowchart TD
+    START[Launch kiosk UI] --> STATUS[Read kiosk registration/status]
+    STATUS -->|Not registered| BLOCK[Show unregistered state]
+    STATUS -->|Registered| READY[Show authorized kiosk state]
+    READY --> API[Call backend attendance workflow]
+    API --> RESULT[Render backend response]
+    BLOCK --> NOATTEND[Attendance submission remains blocked]
+```
+
+The current frontend foundation intentionally does not capture camera images or perform biometric matching. The backend must authenticate the kiosk and decide whether an attendance action is permitted; the UI is not an authorization boundary.
+
 ## Requirements
 - Node.js 22.12 or newer
 - npm
