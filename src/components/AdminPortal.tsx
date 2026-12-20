@@ -37,6 +37,8 @@ export function AdminPortal() {
   const [employeePage, setEmployeePage] = useState<Page<Employee> | null>(null);
   const [departmentPage, setDepartmentPage] = useState<Page<Department> | null>(null);
   const [page, setPage] = useState(0);
+  const [departmentPageIndex, setDepartmentPageIndex] = useState(0);
+  const [departmentFormOpen, setDepartmentFormOpen] = useState(false);
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,7 +59,7 @@ export function AdminPortal() {
     setError("");
     try {
       const [departments, employees] = await Promise.all([
-        listDepartments(session.accessToken, 0),
+        listDepartments(session.accessToken, departmentPageIndex),
         listEmployees(
           session.accessToken,
           page,
@@ -82,7 +84,7 @@ export function AdminPortal() {
     if (session && authorized) void refresh();
     // refresh is intentionally driven by the session and server-side filters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.accessToken, authorized, page, departmentFilter]);
+  }, [session?.accessToken, authorized, page, departmentFilter, departmentPageIndex]);
 
   const filteredEmployees = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -142,6 +144,7 @@ export function AdminPortal() {
       await saveDepartment(session.accessToken, departmentDraft, editingDepartmentId);
       setDepartmentDraft({ code: "", name: "" });
       setEditingDepartmentId(undefined);
+      setDepartmentFormOpen(false);
       setNotice(editingDepartmentId ? "Department updated." : "Department created.");
       await refresh();
     } catch (cause) {
@@ -389,11 +392,11 @@ export function AdminPortal() {
         <section className="admin-card" aria-labelledby="departments-title">
           <div className="admin-card-heading">
             <div><p className="admin-eyebrow">ORGANIZATION STRUCTURE</p><h2 id="departments-title">Departments</h2></div>
-            <button type="button" onClick={() => { setEditingDepartmentId(undefined); setDepartmentDraft({ code: "", name: "" }); }}>
+            <button type="button" onClick={() => { setEditingDepartmentId(undefined); setDepartmentDraft({ code: "", name: "" }); setDepartmentFormOpen(true); }}>
               Add department
             </button>
           </div>
-          {(editingDepartmentId !== undefined || departmentDraft.code || departmentDraft.name) && (
+          {departmentFormOpen && (
             <form className="admin-form admin-record-form" onSubmit={(event) => void submitDepartment(event)}>
               <h3>{editingDepartmentId ? "Edit department" : "New department"}</h3>
               <div className="admin-form-grid">
@@ -402,7 +405,7 @@ export function AdminPortal() {
               </div>
               <div className="admin-form-actions">
                 <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save department"}</button>
-                <button type="button" className="button-secondary" onClick={() => { setEditingDepartmentId(undefined); setDepartmentDraft({ code: "", name: "" }); }}>Cancel</button>
+                <button type="button" className="button-secondary" onClick={() => { setEditingDepartmentId(undefined); setDepartmentDraft({ code: "", name: "" }); setDepartmentFormOpen(false); }}>Cancel</button>
               </div>
             </form>
           )}
@@ -416,7 +419,7 @@ export function AdminPortal() {
                     <td>{department.name}</td>
                     <td><span className={`status-pill ${department.active ? "status-pill--active" : "status-pill--inactive"}`}>{department.active ? "ACTIVE" : "INACTIVE"}</span></td>
                     <td className="admin-actions">
-                      <button type="button" className="button-text" onClick={() => { setEditingDepartmentId(department.id); setDepartmentDraft({ code: department.code, name: department.name }); }}>Edit</button>
+                      <button type="button" className="button-text" onClick={() => { setEditingDepartmentId(department.id); setDepartmentDraft({ code: department.code, name: department.name }); setDepartmentFormOpen(true); }}>Edit</button>
                       <button type="button" className="button-text" disabled={busy} onClick={() => void toggleDepartment(department)}>
                         {department.active ? "Deactivate" : "Reactivate"}
                       </button>
@@ -427,7 +430,7 @@ export function AdminPortal() {
               </tbody>
             </table>
           </div>
-          <Pagination page={departmentPage} onChange={setPage} />
+          <Pagination page={departmentPage} onChange={setDepartmentPageIndex} />
         </section>
       )}
       <footer className="admin-footer">FaceAttend · HR administration · All changes are enforced and audited by the backend.</footer>
