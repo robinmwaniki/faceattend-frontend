@@ -186,3 +186,5 @@ export function setEmployeeStatus(
     ...jsonBody({ status, reason: "Updated by an authorized HR administrator" }),
   });
 }
+
+export { ApiError } from "./api";
