@@ -9,6 +9,8 @@ describe("kiosk landing screen", () => {
     expect(screen.getByRole("heading", { name: "Good day." })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Kiosk setup required" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Attendance is unavailable");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-atomic", "true");
   });
 
   it.each([
