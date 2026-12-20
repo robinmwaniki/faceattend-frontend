@@ -27,3 +27,10 @@
 ## Quality gates
 - `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` must pass.
 - Test keyboard accessibility and kiosk-sized responsive layouts before feature completion.
+
+## HR administration authentication
+- HR routes must require an authenticated backend session and an allowed role (`SUPER_ADMIN` or `HR_MANAGER`).
+- The backend remains authoritative for every permission check; hiding controls in the UI is not authorization.
+- Keep bearer tokens in memory only; do not persist them to local/session storage, IndexedDB, or browser cookies.
+- Clear the local session on logout and on an authentication-expired response. Do not log tokens, passwords, or personal employee details.
+- Use only the documented backend employee and department APIs; do not invent client-side authorization or bypass server validation.

@@ -9,6 +9,7 @@ React-based interfaces for FaceAttend, a kiosk-only employee attendance platform
 
 ## Current foundation
 - Accessible kiosk landing/status screen.
+- Protected HR administration at `/admin` for employee and department records.
 - Explicit unregistered-kiosk state; no attendance can be submitted from this UI yet.
 - Shared API client with bounded request timeout and standardized error extraction.
 - Kiosk UI standards and security boundaries documented.
@@ -27,6 +28,12 @@ flowchart TD
 ```
 
 The current frontend foundation intentionally does not capture camera images or perform biometric matching. The backend must authenticate the kiosk and decide whether an attendance action is permitted; the UI is not an authorization boundary.
+
+## HR administration
+
+Open `/admin` on the same deployment to sign in as an HR Manager or Super Admin. The portal uses the backend login endpoint and the backend remains authoritative for role checks, validation and audit events. Access tokens are kept in component memory only and are not written to local storage, session storage or browser cookies. A page reload requires signing in again. Employee search is scoped to the currently loaded page; pagination and department filtering are server-side.
+
+The HR portal uses the existing `/api/v1/auth`, `/api/v1/employees` and `/api/v1/departments` contracts. It does not expose kiosk credentials or biometric data.
 
 ## Requirements
 - Node.js 22.12 or newer
