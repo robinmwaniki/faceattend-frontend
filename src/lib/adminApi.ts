@@ -182,8 +182,8 @@ export function setEmployeeStatus(
   status: Employee["employmentStatus"],
 ): Promise<Employee> {
   return request(`/api/v1/employees/${id}/status`, token, {
-    method: "PUT",
     ...jsonBody({ status, reason: "Updated by an authorized HR administrator" }),
+    method: "PUT",
   });
 }
 
