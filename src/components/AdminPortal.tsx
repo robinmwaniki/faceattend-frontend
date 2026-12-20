@@ -61,6 +61,19 @@ export function AdminPortal() {
     session?.roles.some((role) => role === "SUPER_ADMIN" || role === "HR_MANAGER"),
   );
 
+  function handleRequestError(cause: unknown, fallback: string) {
+    if (cause instanceof ApiError && cause.status === 401) {
+      setSession(null);
+      setEmployeePage(null);
+      setDepartmentPage(null);
+      setEmployeeDraft(null);
+      setDepartmentFormOpen(false);
+      setError("Your session has expired. Sign in again.");
+      return;
+    }
+    setError(cause instanceof Error ? cause.message : fallback);
+  }
+
   async function refresh() {
     if (!session) return;
     setBusy(true);
@@ -77,12 +90,7 @@ export function AdminPortal() {
       setDepartmentPage(departments);
       setEmployeePage(employees);
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 401) {
-        setSession(null);
-        setError("Your session has expired. Sign in again.");
-      } else {
-        setError(cause instanceof Error ? cause.message : "Unable to load HR records.");
-      }
+      handleRequestError(cause, "Unable to load HR records.");
     } finally {
       setBusy(false);
     }
@@ -115,6 +123,7 @@ export function AdminPortal() {
     try {
       const next = await login(username.trim(), password);
       if (!next.roles.some((role) => role === "SUPER_ADMIN" || role === "HR_MANAGER")) {
+        setPassword("");
         setError("This account does not have permission to access HR administration.");
         return;
       }
@@ -122,6 +131,7 @@ export function AdminPortal() {
       setPassword("");
       setPage(0);
     } catch (cause) {
+      setPassword("");
       setError(cause instanceof Error ? cause.message : "Sign-in failed.");
     } finally {
       setBusy(false);
@@ -156,7 +166,7 @@ export function AdminPortal() {
       setNotice(editingDepartmentId ? "Department updated." : "Department created.");
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save department.");
+      handleRequestError(cause, "Unable to save department.");
     } finally {
       setBusy(false);
     }
@@ -182,7 +192,7 @@ export function AdminPortal() {
       setNotice(editingEmployeeId ? "Employee updated." : "Employee created.");
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save employee.");
+      handleRequestError(cause, "Unable to save employee.");
     } finally {
       setBusy(false);
     }
@@ -197,7 +207,7 @@ export function AdminPortal() {
       setNotice(department.active ? "Department deactivated." : "Department reactivated.");
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to update department.");
+      handleRequestError(cause, "Unable to update department.");
     } finally {
       setBusy(false);
     }
@@ -214,7 +224,7 @@ export function AdminPortal() {
       setNotice(active ? "Employee reactivated." : "Employee deactivated.");
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to update employee status.");
+      handleRequestError(cause, "Unable to update employee status.");
     } finally {
       setBusy(false);
     }
