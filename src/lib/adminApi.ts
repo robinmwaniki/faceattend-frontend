@@ -176,14 +176,9 @@ export function saveEmployee(
   });
 }
 
-export function setEmployeeStatus(
-  token: string,
-  id: string,
-  status: Employee["employmentStatus"],
-): Promise<Employee> {
-  return request<Employee>(`/api/v1/employees/${id}/status`, token, {
-    ...jsonBody({ status, reason: "Updated by an authorized HR administrator" }),
-    method: "PUT",
+export function setEmployeeActive(token: string, id: string, active: boolean): Promise<void> {
+  return request<void>(`/api/v1/employees/${id}/${active ? "reactivate" : "deactivate"}`, token, {
+    method: "POST",
   });
 }
 
