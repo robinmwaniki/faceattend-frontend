@@ -135,7 +135,7 @@ export function logout(token: string): Promise<void> {
 }
 
 export function listDepartments(token: string, page: number): Promise<Page<Department>> {
-  return request(`/api/v1/departments?page=${page}&size=25`, token);
+  return request<Page<Department>>(`/api/v1/departments?page=${page}&size=25`, token);
 }
 
 export function saveDepartment(
@@ -143,7 +143,7 @@ export function saveDepartment(
   value: DepartmentWrite,
   id?: string,
 ): Promise<Department> {
-  return request(id ? `/api/v1/departments/${id}` : "/api/v1/departments", token, {
+  return request<Department>(id ? `/api/v1/departments/${id}` : "/api/v1/departments", token, {
     ...jsonBody(value),
     method: id ? "PUT" : "POST",
   });
@@ -162,7 +162,7 @@ export function listEmployees(
 ): Promise<Page<Employee>> {
   const params = new URLSearchParams({ page: String(page), size: "25" });
   if (departmentId) params.set("departmentId", departmentId);
-  return request(`/api/v1/employees?${params.toString()}`, token);
+  return request<Page<Employee>>(`/api/v1/employees?${params.toString()}`, token);
 }
 
 export function saveEmployee(
@@ -170,7 +170,7 @@ export function saveEmployee(
   value: EmployeeWrite,
   id?: string,
 ): Promise<Employee> {
-  return request(id ? `/api/v1/employees/${id}` : "/api/v1/employees", token, {
+  return request<Employee>(id ? `/api/v1/employees/${id}` : "/api/v1/employees", token, {
     ...jsonBody(value),
     method: id ? "PUT" : "POST",
   });
@@ -181,7 +181,7 @@ export function setEmployeeStatus(
   id: string,
   status: Employee["employmentStatus"],
 ): Promise<Employee> {
-  return request(`/api/v1/employees/${id}/status`, token, {
+  return request<Employee>(`/api/v1/employees/${id}/status`, token, {
     ...jsonBody({ status, reason: "Updated by an authorized HR administrator" }),
     method: "PUT",
   });
