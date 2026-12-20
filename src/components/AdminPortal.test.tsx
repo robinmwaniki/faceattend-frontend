@@ -5,6 +5,7 @@ import { AdminPortal } from "./AdminPortal";
 describe("HR administration access", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("requires an authenticated HR or Super Admin account", () => {
