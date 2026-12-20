@@ -12,7 +12,7 @@ import {
   transitionKiosk,
 } from "../lib/kioskAdminApi";
 
-const allowedRoles = ["SUPER_ADMIN", "HR_MANAGER"];
+const allowedRoles = ["SUPER_ADMIN"];
 const emptyDraft: KioskWrite = { deviceId: "", name: "", location: "" };
 
 function formatDate(value: string | null): string {
