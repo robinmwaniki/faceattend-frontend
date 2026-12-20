@@ -1,6 +1,10 @@
 import { KioskStatusScreen } from "./components/KioskStatusScreen";
+import { KioskAdminPortal } from "./components/KioskAdminPortal";
 
 export default function App() {
+  if (window.location.pathname === "/admin/kiosks" || window.location.pathname.startsWith("/admin/kiosks/")) {
+    return <KioskAdminPortal />;
+  }
   return (
     <main className="kiosk-shell">
       <header className="topbar">
