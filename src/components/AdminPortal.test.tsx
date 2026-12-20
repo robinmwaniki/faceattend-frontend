@@ -40,5 +40,6 @@ describe("HR administration access", () => {
       await screen.findByRole("alert"),
     ).toHaveTextContent("This account does not have permission to access HR administration.");
     expect(screen.queryByRole("heading", { name: "HR administration" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toHaveValue("");
   });
 });
