@@ -13,7 +13,7 @@ import {
   saveDepartment,
   saveEmployee,
   setDepartmentActive,
-  setEmployeeStatus,
+  setEmployeeActive,
 } from "../lib/adminApi";
 
 type Section = "employees" | "departments";
@@ -197,13 +197,13 @@ export function AdminPortal() {
 
   async function toggleEmployee(employee: Employee) {
     if (!session) return;
-    const status = employee.employmentStatus === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+    const active = !employee.active;
     if (employee.employmentStatus === "TERMINATED") return;
     setBusy(true);
     setError("");
     try {
-      await setEmployeeStatus(session.accessToken, employee.id, status);
-      setNotice(status === "ACTIVE" ? "Employee reactivated." : "Employee set to inactive.");
+      await setEmployeeActive(session.accessToken, employee.id, active);
+      setNotice(active ? "Employee reactivated." : "Employee deactivated.");
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update employee status.");
@@ -368,13 +368,13 @@ export function AdminPortal() {
                   <tr key={employee.id}>
                     <td><strong>{employee.firstName} {employee.lastName}</strong><small>{employee.employeeNumber}</small></td>
                     <td>{employee.departmentName}</td>
-                    <td><span className={`status-pill ${employee.employmentStatus === "ACTIVE" ? "status-pill--active" : "status-pill--inactive"}`}>{employee.employmentStatus.replaceAll("_", " ")}</span></td>
+                    <td><span className={`status-pill ${employee.active ? "status-pill--active" : "status-pill--inactive"}`}>{employee.active ? employee.employmentStatus.replaceAll("_", " ") : "DEACTIVATED"}</span></td>
                     <td>{employee.workEmail || "—"}</td>
                     <td className="admin-actions">
                       <button type="button" className="button-text" onClick={() => { setEditingEmployeeId(employee.id); setEmployeeDraft({ employeeNumber: employee.employeeNumber, firstName: employee.firstName, lastName: employee.lastName, workEmail: employee.workEmail, phone: employee.phone, departmentId: employee.departmentId, userAccountId: employee.userAccountId, hireDate: employee.hireDate }); }}>Edit</button>
                       {employee.employmentStatus !== "TERMINATED" && (
                         <button type="button" className="button-text" disabled={busy} onClick={() => void toggleEmployee(employee)}>
-                          {employee.employmentStatus === "ACTIVE" ? "Deactivate" : "Reactivate"}
+                          {employee.active ? "Deactivate" : "Reactivate"}
                         </button>
                       )}
                     </td>
