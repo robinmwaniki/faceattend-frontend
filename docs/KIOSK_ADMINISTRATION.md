@@ -4,7 +4,7 @@ The protected kiosk management screen is available at `/admin/kiosks`. It uses t
 
 ## Authorization and security
 
-- The portal requires a backend login and an HR Manager or Super Admin role. The backend independently enforces kiosk-management permissions on every endpoint; frontend role checks are only a navigation/accessibility aid.
+- The portal requires a backend login with the Super Admin role. This matches the backend kiosk-management policy. The backend independently enforces kiosk-management permissions on every endpoint; frontend role checks are only a navigation/accessibility aid.
 - Access tokens are kept in React component memory only. Reloading the page requires a new login.
 - Kiosk lifecycle actions use explicit backend endpoints. Revocation requires confirmation and the backend revokes active kiosk credentials as part of the same operation.
 - The portal does not issue, display or store kiosk credentials. Credential provisioning remains a separate controlled workflow.
