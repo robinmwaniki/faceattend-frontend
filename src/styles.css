@@ -92,3 +92,20 @@ button, input { font: inherit; }
   .admin-filters, .admin-form-grid { grid-template-columns: 1fr; }
   .admin-table { min-width: 700px; }
 }
+
+
+/* Keyboard, contrast and touch-target accessibility */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #0b6e8a;
+  outline-offset: 3px;
+}
+button, input, select, textarea { min-height: 44px; }
+.topbar { flex-wrap: wrap; }
+.topbar-label, .eyebrow, .status-panel__eyebrow, .footer { color: #486581; }
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid Highlight;
+  }
+  .status-panel { border: 1px solid CanvasText; }
+  .status-panel--warning, .status-panel--danger { border-left: 5px solid CanvasText; }
+}
