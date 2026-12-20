@@ -46,14 +46,15 @@ export interface KioskAuthResponse {
 
 async function request<T>(path: string, token: string, options: RequestInit = {}): Promise<T> {
   try {
+    const headers = new Headers(options.headers);
+    headers.set("Accept", "application/json");
+    headers.set("Authorization", `Bearer ${token}`);
+    if (options.body && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
-      headers: new Headers({
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
-        ...Object.fromEntries(new Headers(options.headers).entries()),
-      }),
+      headers,
       signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok) {
