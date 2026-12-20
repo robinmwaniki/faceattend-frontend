@@ -162,7 +162,8 @@ export function KioskAdminPortal() {
     setError("");
     try {
       await transitionKiosk(session.accessToken, kiosk.id, action);
-      setNotice(`Kiosk ${action === "reactivate" ? "reactivated" : action + "d"}.`);
+      const resultLabel = { activate: "activated", suspend: "suspended", reactivate: "reactivated", revoke: "revoked" }[action];
+      setNotice(`Kiosk ${resultLabel}.`);
       await refresh(session.accessToken);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update kiosk status.");
