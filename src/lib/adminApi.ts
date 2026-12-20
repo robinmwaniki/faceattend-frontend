@@ -69,15 +69,14 @@ async function request<T>(
 ): Promise<T> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 8_000);
+  const headers = new Headers(options.headers);
+  headers.set("Accept", "application/json");
+  headers.set("Authorization", `Bearer ${token}`);
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
       signal: controller.signal,
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-        ...options.headers,
-      },
+      headers,
     });
     if (!response.ok) {
       let message = "The service could not complete the request.";
@@ -150,7 +149,7 @@ export function saveDepartment(
 }
 
 export function setDepartmentActive(token: string, id: string, active: boolean): Promise<void> {
-  return request(`/api/v1/departments/${id}/${active ? "reactivate" : "deactivate"}`, token, {
+  return request<void>(`/api/v1/departments/${id}/${active ? "reactivate" : "deactivate"}`, token, {
     method: "POST",
   });
 }
