@@ -79,6 +79,7 @@ export function KioskAdminPortal() {
     try {
       const next = await loginKioskAdmin(username.trim(), password);
       if (!next.roles.some((role) => allowedRoles.includes(role))) {
+        setPassword("");
         setError("This account does not have permission to manage kiosks.");
         return;
       }
