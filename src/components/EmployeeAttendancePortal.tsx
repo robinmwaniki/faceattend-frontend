@@ -28,7 +28,6 @@ export function EmployeeAttendancePortal() {
   const [pages, setPages] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
   const refresh = useCallback(async () => {
     if (!session) return;
@@ -113,7 +112,6 @@ export function EmployeeAttendancePortal() {
       <header className="admin-topbar"><a className="brand" href="/">FaceAttend</a><div className="admin-user"><span>{session.username}</span><button className="button-secondary" onClick={() => void signOut()}>Sign out</button></div></header>
       <section className="admin-heading"><p className="admin-eyebrow">EMPLOYEE SELF-SERVICE</p><h1>Your attendance history</h1><p>These records come from the company attendance register. Times are shown in Africa/Nairobi.</p></section>
       {error && <div className="admin-alert" role="alert">{error}<button className="button-secondary" onClick={() => void refresh()} disabled={busy}>Retry</button></div>}
-      {notice && <div className="admin-notice" role="status">{notice}</div>}
       <section className="admin-card">
         <div className="admin-card-heading"><div><p className="admin-eyebrow">PERSONAL RECORDS</p><h2>Attendance sessions</h2></div><button className="button-secondary" onClick={() => void refresh()} disabled={busy}>Refresh</button></div>
         <div className="admin-filters attendance-filters">
