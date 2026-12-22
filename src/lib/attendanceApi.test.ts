@@ -14,7 +14,7 @@ describe("attendance review API client", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await listAttendanceSessions("hr-token", {
-      fromDate: "2026-12-01", toDate: "2026-12-20", status: "CLOSED", page: 1,
+      fromDate: "2026-12-01", toDate: "2026-12-20", status: "CLOSED", employeeReference: "employee-uuid", page: 1,
     });
 
     const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -22,6 +22,7 @@ describe("attendance review API client", () => {
     expect(url).toContain("fromDate=2026-12-01");
     expect(url).toContain("toDate=2026-12-20");
     expect(url).toContain("status=CLOSED");
+    expect(url).toContain("employeeReference=employee-uuid");
     expect(url).toContain("page=1");
     expect(new Headers(options.headers).get("Authorization")).toBe("Bearer hr-token");
   });
