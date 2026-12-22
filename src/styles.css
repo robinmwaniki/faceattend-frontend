@@ -161,3 +161,11 @@ button, input, select, textarea { min-height: 44px; }
   .admin-topbar, .admin-user, .admin-card-heading, .admin-pagination { align-items: flex-start; flex-direction: column; }
   .admin-form-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Employee attendance history */
+.attendance-filters { grid-template-columns: repeat(3, minmax(150px, 1fr)); }
+.attendance-table { min-width: 900px; }
+@media (max-width: 700px) {
+  .attendance-filters { grid-template-columns: 1fr; }
+}
