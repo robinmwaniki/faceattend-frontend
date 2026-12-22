@@ -94,12 +94,13 @@ async function request<T>(path: string, token: string, options: RequestInit = {}
 
 export function listAttendanceSessions(
   token: string,
-  filters: { fromDate?: string; toDate?: string; status?: string; page?: number },
+  filters: { fromDate?: string; toDate?: string; status?: string; employeeReference?: string; page?: number },
 ): Promise<AttendanceSessionPage> {
   const params = new URLSearchParams({ page: String(filters.page ?? 0), size: "25" });
   if (filters.fromDate) params.set("fromDate", filters.fromDate);
   if (filters.toDate) params.set("toDate", filters.toDate);
   if (filters.status) params.set("status", filters.status);
+  if (filters.employeeReference) params.set("employeeReference", filters.employeeReference);
   return request(`/api/v1/admin/attendance-sessions?${params.toString()}`, token);
 }
 
