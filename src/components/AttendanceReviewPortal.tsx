@@ -37,6 +37,7 @@ export function AttendanceReviewPortal() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [recordStatus, setRecordStatus] = useState("");
+  const [employeeReference, setEmployeeReference] = useState("");
   const [correctionStatus, setCorrectionStatus] = useState("PENDING");
   const [page, setPage] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
@@ -58,6 +59,7 @@ export function AttendanceReviewPortal() {
           fromDate: fromDate || undefined,
           toDate: toDate || undefined,
           status: recordStatus || undefined,
+          employeeReference: employeeReference.trim() || undefined,
           page,
         });
         setRecords(result.content);
@@ -79,7 +81,7 @@ export function AttendanceReviewPortal() {
     } finally {
       setBusy(false);
     }
-  }, [session, view, fromDate, toDate, recordStatus, correctionStatus, page]);
+  }, [session, view, fromDate, toDate, recordStatus, employeeReference, correctionStatus, page]);
 
   useEffect(() => {
     if (session && authorized) void refresh();
