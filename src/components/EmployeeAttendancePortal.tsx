@@ -112,22 +112,22 @@ export function EmployeeAttendancePortal() {
       <header className="admin-topbar"><a className="brand" href="/">FaceAttend</a><div className="admin-user"><span>{session.username}</span><button className="button-secondary" onClick={() => void signOut()}>Sign out</button></div></header>
       <section className="admin-heading"><p className="admin-eyebrow">EMPLOYEE SELF-SERVICE</p><h1>Your attendance history</h1><p>These records come from the company attendance register. Times are shown in Africa/Nairobi.</p></section>
       {error && <div className="admin-alert" role="alert">{error}<button className="button-secondary" onClick={() => void refresh()} disabled={busy}>Retry</button></div>}
-      <section className="admin-card">
+      <section className="admin-card" aria-busy={busy}>
         <div className="admin-card-heading"><div><p className="admin-eyebrow">PERSONAL RECORDS</p><h2>Attendance sessions</h2></div><button className="button-secondary" onClick={() => void refresh()} disabled={busy}>Refresh</button></div>
         <div className="admin-filters attendance-filters">
           <label>From date<input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(0); }} /></label>
           <label>To date<input type="date" min={fromDate || undefined} value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(0); }} /></label>
           <label>Status<select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }}><option value="">All statuses</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option></select></label>
         </div>
-        <div className="admin-table-wrap"><table className="admin-table attendance-table">
-          <thead><tr><th>Work date</th><th>Check-in</th><th>Check-out</th><th>Duration</th><th>Schedule</th><th>Attendance notes</th></tr></thead>
+        <div className="admin-table-wrap"><table className="admin-table attendance-table" aria-label="Your attendance sessions">
+          <thead><tr><th scope="col">Work date</th><th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col">Duration</th><th scope="col">Schedule</th><th scope="col">Attendance notes</th></tr></thead>
           <tbody>
             {records.map((record) => <tr key={record.sessionId}>
               <td>{record.workDate}</td><td>{localTime(record.checkInAt)}</td><td>{localTime(record.checkOutAt)}</td><td>{duration(record.workedSeconds)}</td>
               <td>{record.shiftScheduleCode ?? record.scheduleStatus ?? "—"}</td>
               <td>{record.checkInCorrected || record.checkOutCorrected ? "A time correction was approved" : "—"}{record.lateMinutes ? ` · ${record.lateMinutes}m late` : ""}{record.earlyDepartureMinutes ? ` · ${record.earlyDepartureMinutes}m early` : ""}</td>
             </tr>)}
-            {!records.length && <tr><td colSpan={6} className="admin-empty">{busy ? "Loading your attendance…" : "No attendance sessions found for this period."}</td></tr>}
+            {!records.length && <tr><td colSpan={6} className="admin-empty" role="status" aria-live="polite">{busy ? "Loading your attendance…" : "No attendance sessions found for this period."}</td></tr>}
           </tbody>
         </table></div>
         <div className="admin-pagination"><span>{total} records · Page {pages ? page + 1 : 0} of {pages}</span><div><button className="button-secondary" disabled={busy || page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>Previous</button><button className="button-secondary" disabled={busy || page + 1 >= pages} onClick={() => setPage((value) => value + 1)}>Next</button></div></div>
