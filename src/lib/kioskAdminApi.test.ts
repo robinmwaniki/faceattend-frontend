@@ -36,10 +36,12 @@ describe("kiosk administration API client", () => {
     await saveKiosk("test-token", body);
     await saveKiosk("test-token", body, "kiosk-id");
 
-    expect((fetchMock.mock.calls[0][1] as RequestInit).method).toBe("POST");
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/kiosks");
-    expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe("PUT");
-    expect(fetchMock.mock.calls[1][0]).toBe("/api/v1/kiosks/kiosk-id");
+    const registrationCall = fetchMock.mock.calls.at(0);
+    const editCall = fetchMock.mock.calls.at(1);
+    expect(registrationCall?.[1]?.method).toBe("POST");
+    expect(registrationCall?.[0]).toBe("/api/v1/kiosks");
+    expect(editCall?.[1]?.method).toBe("PUT");
+    expect(editCall?.[0]).toBe("/api/v1/kiosks/kiosk-id");
   });
 
   it("uses only the explicit backend lifecycle action endpoints", async () => {
@@ -52,7 +54,8 @@ describe("kiosk administration API client", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await transitionKiosk("test-token", "kiosk-id", "suspend");
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/kiosks/kiosk-id/suspend");
-    expect((fetchMock.mock.calls[0][1] as RequestInit).method).toBe("POST");
+    const transitionCall = fetchMock.mock.calls.at(0);
+    expect(transitionCall?.[0]).toBe("/api/v1/kiosks/kiosk-id/suspend");
+    expect(transitionCall?.[1]?.method).toBe("POST");
   });
 });
