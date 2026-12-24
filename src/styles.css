@@ -179,3 +179,10 @@ button, input, select, textarea { min-height: 44px; }
 @media (max-width: 700px) {
   .attendance-filters, .attendance-diff { grid-template-columns: 1fr; }
 }
+
+/* Employee attendance history */
+.attendance-filters { grid-template-columns: repeat(3, minmax(150px, 1fr)); }
+.attendance-table { min-width: 900px; }
+@media (max-width: 700px) {
+  .attendance-filters { grid-template-columns: 1fr; }
+}
