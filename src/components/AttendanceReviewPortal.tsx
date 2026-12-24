@@ -181,6 +181,7 @@ export function AttendanceReviewPortal() {
               <label>From date<input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(0); }} /></label>
               <label>To date<input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => { setToDate(event.target.value); setPage(0); }} /></label>
               <label>Status<select value={recordStatus} onChange={(event) => { setRecordStatus(event.target.value); setPage(0); }}><option value="">All statuses</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option></select></label>
+              <label>Employee reference<input type="text" value={employeeReference} onChange={(event) => { setEmployeeReference(event.target.value); setPage(0); }} placeholder="Employee UUID" /></label>
             </div>
             <div className="admin-table-wrap"><table className="admin-table attendance-table">
               <thead><tr><th>Employee</th><th>Work date</th><th>Check-in</th><th>Check-out</th><th>Duration</th><th>Schedule</th><th>Exceptions</th></tr></thead>
