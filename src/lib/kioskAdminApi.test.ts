@@ -9,10 +9,13 @@ describe("kiosk administration API client", () => {
 
   it("requests paginated kiosks with a status filter and bearer token", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ content: [], totalElements: 0, page: 0, size: 25, totalPages: 0 }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
+      new Response(
+        JSON.stringify({ content: [], totalElements: 0, page: 0, size: 25, totalPages: 0 }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -24,11 +27,13 @@ describe("kiosk administration API client", () => {
   });
 
   it("uses POST for registration and PUT for edits", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ id: "kiosk-id" }), {
-        status: 201,
-        headers: { "Content-Type": "application/json" },
-      }),
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ id: "kiosk-id" }), {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
     );
     vi.stubGlobal("fetch", fetchMock);
     const body = { deviceId: "KIOSK-01", name: "Lobby kiosk", location: "Main lobby" };
