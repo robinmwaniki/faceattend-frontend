@@ -1,6 +1,6 @@
 import { ApiError } from "./api";
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\\/$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const REQUEST_TIMEOUT_MS = 8_000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -49,7 +49,7 @@ async function kioskRequest<T>(
   if (options.body) headers.set("Content-Type", "application/json");
 
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetch(API_BASE_URL + path, {
       ...options,
       headers,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
