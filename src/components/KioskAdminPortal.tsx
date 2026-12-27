@@ -349,7 +349,7 @@ export function KioskAdminPortal() {
         <div className="admin-filters">
           <label>
             Filter by status
-            <select value={status} onChange={(event) => { setStatus(event.target.value as KioskStatus | ""); setPage(0); }}>
+            <select value={status} onChange={(event) => { setStatus(event.target.value as KioskStatus | ""); setPage(0); closeCredentials(); }}>
               <option value="">All statuses</option>
               <option value="PENDING">Pending</option>
               <option value="ACTIVE">Active</option>
