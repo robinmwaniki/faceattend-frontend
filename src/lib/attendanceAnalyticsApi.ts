@@ -33,7 +33,7 @@ export interface AttendanceAnalyticsResponse {
 }
 
 export interface BackendHealthResponse {
-  status: "UP" | "DOWN" | "UNKNOWN";
+  status: string;
 }
 
 async function request<T>(path: string, token?: string): Promise<T> {
