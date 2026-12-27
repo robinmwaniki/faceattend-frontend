@@ -57,10 +57,52 @@ describe("CameraCapturePanel", () => {
     expect(screen.getByText(/No image was captured or uploaded/i)).toBeInTheDocument();
   });
 
+  it("does not activate a stream when the operator stops while permission is pending", async () => {
+    let resolveStream: (stream: MediaStream) => void = () => undefined;
+    const pending = new Promise<MediaStream>((resolve) => { resolveStream = resolve; });
+    const getUserMedia = vi.fn().mockReturnValue(pending);
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+    render(<CameraCapturePanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop camera" }));
+    const { stream, track } = makeStream();
+    resolveStream(stream);
+    await waitFor(() => expect(track.stop).toHaveBeenCalledOnce());
+    expect(screen.getByRole("status")).toHaveTextContent("Not started");
+    expect(screen.queryByLabelText("Live kiosk camera preview")).not.toBeInTheDocument();
+  });
+
+  it("stops an active stream when the kiosk session becomes disabled", async () => {
+    const { stream, track } = makeStream();
+    const getUserMedia = vi.fn().mockResolvedValue(stream);
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+    const view = render(<CameraCapturePanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Preview active"));
+    view.rerender(<CameraCapturePanel disabled />);
+    expect(track.stop).toHaveBeenCalledOnce();
+    expect(screen.getByRole("status")).toHaveTextContent("Not started");
+    expect(screen.getByText(/disabled for this kiosk session/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start camera" })).toBeDisabled();
+  });
+
+  it("stops a stream that resolves after the component unmounts", async () => {
+    let resolveStream: (stream: MediaStream) => void = () => undefined;
+    const pending = new Promise<MediaStream>((resolve) => { resolveStream = resolve; });
+    const getUserMedia = vi.fn().mockReturnValue(pending);
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+    const view = render(<CameraCapturePanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+    view.unmount();
+    const { stream, track } = makeStream();
+    resolveStream(stream);
+    await waitFor(() => expect(track.stop).toHaveBeenCalledOnce());
+  });
+
   it("stops the preview and reports disconnection when the video track ends", async () => {
     const { stream, track } = makeStream();
     let ended: (() => void) | undefined;
-    track.addEventListener.mockImplementation((_event: string, listener: EventListenerOrEventListenerObject) => {
+    track.addEventListener.mockImplementation((_event: string, listener: EventListener | EventListenerObject) => {
       ended = typeof listener === "function" ? listener as () => void : () => listener.handleEvent(new Event("ended"));
     });
     const getUserMedia = vi.fn().mockResolvedValue(stream);
@@ -83,18 +125,5 @@ describe("CameraCapturePanel", () => {
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Preview active"));
     view.unmount();
     expect(track.stop).toHaveBeenCalledOnce();
-  });
-
-  it("stops a stream that resolves after the component unmounts", async () => {
-    let resolveStream: (stream: MediaStream) => void = () => undefined;
-    const pending = new Promise<MediaStream>((resolve) => { resolveStream = resolve; });
-    const getUserMedia = vi.fn().mockReturnValue(pending);
-    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
-    const view = render(<CameraCapturePanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
-    view.unmount();
-    const { stream, track } = makeStream();
-    resolveStream(stream);
-    await waitFor(() => expect(track.stop).toHaveBeenCalledOnce());
   });
 });

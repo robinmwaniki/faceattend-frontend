@@ -16,17 +16,30 @@ export function CameraCapturePanel({ disabled = false }: CameraCapturePanelProps
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const mountedRef = useRef(true);
+  const requestGenerationRef = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      requestGenerationRef.current += 1;
       stopStream(streamRef.current);
       streamRef.current = null;
     };
   }, []);
 
+  useEffect(() => {
+    if (!disabled) return;
+    requestGenerationRef.current += 1;
+    stopStream(streamRef.current);
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setState("idle");
+    setMessage("Camera access is disabled for this kiosk session.");
+  }, [disabled]);
+
   function stopCamera() {
+    requestGenerationRef.current += 1;
     stopStream(streamRef.current);
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
@@ -37,6 +50,7 @@ export function CameraCapturePanel({ disabled = false }: CameraCapturePanelProps
   async function startCamera() {
     if (disabled || state === "requesting" || state === "ready") return;
 
+    const requestGeneration = ++requestGenerationRef.current;
     const getUserMedia = navigator.mediaDevices?.getUserMedia;
     if (!getUserMedia) {
       setState("unavailable");
@@ -53,7 +67,7 @@ export function CameraCapturePanel({ disabled = false }: CameraCapturePanelProps
         video: { facingMode: "user" },
       });
 
-      if (!mountedRef.current) {
+      if (!mountedRef.current || requestGeneration !== requestGenerationRef.current || disabled) {
         stopStream(stream);
         return;
       }
@@ -81,7 +95,7 @@ export function CameraCapturePanel({ disabled = false }: CameraCapturePanelProps
       setState("ready");
       setMessage("Camera preview is active on this kiosk. No image is captured, stored, or transmitted.");
     } catch (error) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || requestGeneration !== requestGenerationRef.current || disabled) return;
       const name = error instanceof DOMException ? error.name : "";
       if (name === "NotAllowedError" || name === "SecurityError") {
         setState("denied");
@@ -100,7 +114,7 @@ export function CameraCapturePanel({ disabled = false }: CameraCapturePanelProps
   }
 
   return (
-    <section className="camera-panel" aria-labelledby="camera-panel-title">
+    <section className="camera-panel" aria-labelledby="camera-panel-title" aria-busy={state === "requesting"}>
       <div className="camera-panel__heading">
         <div>
           <p className="eyebrow">KIOSK CAMERA</p>
