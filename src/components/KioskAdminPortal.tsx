@@ -66,6 +66,7 @@ export function KioskAdminPortal() {
       if (cause instanceof ApiError && cause.status === 401) {
         setSession(null);
         setKiosks([]);
+        closeCredentials();
         setError("Your session has expired. Sign in again.");
       } else {
         setError(cause instanceof Error ? cause.message : "Unable to load kiosks.");
@@ -97,7 +98,13 @@ export function KioskAdminPortal() {
     try {
       await reloadCredentialRows(kiosk.id, session.accessToken);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load kiosk credentials.");
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSession(null);
+        closeCredentials();
+        setError("Your session has expired. Sign in again.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to load kiosk credentials.");
+      }
     } finally {
       setBusy(false);
     }
@@ -121,7 +128,13 @@ export function KioskAdminPortal() {
       await reloadCredentialRows(kiosk.id, session.accessToken);
       setNotice("Credential issued. Copy the secret now; it cannot be retrieved later.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to issue kiosk credential.");
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSession(null);
+        closeCredentials();
+        setError("Your session has expired. Sign in again.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to issue kiosk credential.");
+      }
     } finally {
       setBusy(false);
     }
@@ -139,7 +152,13 @@ export function KioskAdminPortal() {
       await reloadCredentialRows(kiosk.id, session.accessToken);
       setNotice("Credential rotated. Copy the new secret now; it cannot be retrieved later.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to rotate kiosk credential.");
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSession(null);
+        closeCredentials();
+        setError("Your session has expired. Sign in again.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to rotate kiosk credential.");
+      }
     } finally {
       setBusy(false);
     }
@@ -157,7 +176,13 @@ export function KioskAdminPortal() {
       await reloadCredentialRows(kiosk.id, session.accessToken);
       setNotice("Credential revoked.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to revoke kiosk credential.");
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSession(null);
+        closeCredentials();
+        setError("Your session has expired. Sign in again.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to revoke kiosk credential.");
+      }
     } finally {
       setBusy(false);
     }
