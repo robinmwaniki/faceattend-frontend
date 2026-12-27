@@ -140,7 +140,7 @@ describe("HR administration access and employee workflows", () => {
     fireEvent.change(screen.getByLabelText("Employee number"), { target: { value: "EMP-002" } });
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Amina" } });
     fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Otieno" } });
-    fireEvent.change(screen.getByLabelText("Department", { selector: "select" }), {
+    fireEvent.change(screen.getAllByLabelText("Department", { selector: "select" })[1], {
       target: { value: department.id },
     });
 
