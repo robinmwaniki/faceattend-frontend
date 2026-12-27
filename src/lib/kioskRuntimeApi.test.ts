@@ -42,7 +42,7 @@ describe("authenticated kiosk runtime API", () => {
     expect(headers.get("X-Kiosk-Device-ID")).toBe("LOBBY-01");
     expect(headers.get("X-Kiosk-Credential-ID")).toBe(credentials.credentialId);
     expect(headers.get("X-Kiosk-Secret")).toBe("synthetic-secret");
-    expect(headers.get("X-Kiosk-Timestamp")).toMatch(/^\\d{4}-\\d{2}-\\d{2}T/);
+    expect(headers.get("X-Kiosk-Timestamp")).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(headers.get("X-Kiosk-Nonce")).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );
