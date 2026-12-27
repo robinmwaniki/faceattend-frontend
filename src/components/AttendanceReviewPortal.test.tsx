@@ -139,7 +139,7 @@ describe("AttendanceReviewPortal", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const confirmMock = vi.fn().mockReturnValue(true);
-    vi.stubGlobal("confirm", confirmMock);
+    vi.spyOn(window, "confirm").mockImplementation(confirmMock);
 
     render(<AttendanceReviewPortal />);
     signIn();
@@ -185,7 +185,7 @@ describe("AttendanceReviewPortal", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const confirmMock = vi.fn().mockReturnValue(false);
-    vi.stubGlobal("confirm", confirmMock);
+    vi.spyOn(window, "confirm").mockImplementation(confirmMock);
 
     render(<AttendanceReviewPortal />);
     signIn();
