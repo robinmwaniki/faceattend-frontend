@@ -118,8 +118,10 @@ describe("AttendanceReviewPortal", () => {
   });
 
   it("shows audit references and approves a pending correction with a confirmed review note", async () => {
+    const postUrls: string[] = [];
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (init?.method === "POST") postUrls.push(url);
       if (url.endsWith("/api/v1/auth/login")) return response(hrAccount);
       if (url.startsWith("/api/v1/admin/attendance-sessions?")) return response(sessionPage);
       if (url.includes("status=PENDING")) {
@@ -200,9 +202,7 @@ describe("AttendanceReviewPortal", () => {
     expect(screen.getByText("Supervisor register discrepancy")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     expect(confirmMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls.some(([url, init]) =>
-      String(url).includes("/attendance-corrections/") && init?.method === "POST",
-    )).toBe(false);
+    expect(postUrls).toEqual([]);
   });
 
   it("allows retry after a transient attendance-list failure", async () => {
