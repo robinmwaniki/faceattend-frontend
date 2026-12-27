@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminPortal } from "./AdminPortal";
+import type { Employee } from "../lib/adminApi";
 
 const department = {
   id: "department-1",
@@ -11,7 +12,7 @@ const department = {
   updatedAt: "2026-12-01T08:00:00Z",
 };
 
-const employee = {
+const employee: Employee = {
   id: "employee-1",
   employeeNumber: "EMP-001",
   firstName: "Robin",
@@ -23,7 +24,7 @@ const employee = {
   userAccountId: null,
   hireDate: "2026-12-01",
   active: true,
-  employmentStatus: "ACTIVE" as const,
+  employmentStatus: "ACTIVE",
   deactivatedAt: null,
   createdAt: "2026-12-01T08:00:00Z",
   updatedAt: "2026-12-01T08:00:00Z",
