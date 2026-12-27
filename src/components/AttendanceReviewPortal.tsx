@@ -183,7 +183,7 @@ export function AttendanceReviewPortal() {
         <button className={view === "sessions" ? "is-active" : ""} aria-current={view === "sessions" ? "page" : undefined} onClick={() => { setView("sessions"); setPage(0); setError(""); }}>Attendance records</button>
         <button className={view === "corrections" ? "is-active" : ""} aria-current={view === "corrections" ? "page" : undefined} onClick={() => { setView("corrections"); setPage(0); setError(""); }}>Correction requests</button>
       </nav>
-      {error && <div className="admin-alert" role="alert">{error}</div>}
+      {error && <div className="admin-alert" role="alert">{error}{session && <button type="button" className="button-secondary" onClick={() => void refresh()} disabled={busy}>Retry</button>}</div>}
       {notice && <div className="admin-notice" role="status">{notice}</div>}
       <section className="admin-card" aria-busy={busy}>
         {view === "sessions" ? (
