@@ -194,6 +194,87 @@ describe("HR administration access and employee workflows", () => {
     );
   });
 
+  it("filters the current employee page and navigates server-side pagination", async () => {
+    const secondEmployee: Employee = {
+      ...employee,
+      id: "employee-2",
+      employeeNumber: "EMP-002",
+      firstName: "Amina",
+      lastName: "Otieno",
+    };
+    const thirdEmployee: Employee = {
+      ...employee,
+      id: "employee-3",
+      employeeNumber: "EMP-003",
+      firstName: "John",
+      lastName: "Kamau",
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/login")) return authorizedLogin();
+      if (url.startsWith("/api/v1/departments?")) return Response.json(page([department]));
+      if (url.startsWith("/api/v1/employees?")) {
+        const requestedPage = new URL(url, "http://localhost").searchParams.get("page");
+        return Response.json({
+          content: requestedPage === "1" ? [thirdEmployee] : [employee, secondEmployee],
+          totalElements: 3,
+          page: Number(requestedPage ?? "0"),
+          size: 25,
+          totalPages: 2,
+        });
+      }
+      return Response.json({ detail: "Unexpected test request." }, { status: 500 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<AdminPortal />);
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hr-manager" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Robin Mwaniki")).toBeInTheDocument();
+    expect(screen.getByText("Amina Otieno")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Search this page"), { target: { value: "Amina" } });
+    expect(screen.getByText("Amina Otieno")).toBeInTheDocument();
+    expect(screen.queryByText("Robin Mwaniki")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Search this page"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("John Kamau")).toBeInTheDocument();
+    expect(screen.getByText("Page 2 of 2 · 3 records")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/employees?page=1&size=25",
+      expect.objectContaining({ headers: expect.any(Headers) }),
+    );
+  });
+
+  it("offers a retry when loading HR records fails temporarily", async () => {
+    let shouldFail = true;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/login")) return authorizedLogin();
+      if (url.startsWith("/api/v1/departments?")) return Response.json(page([department]));
+      if (url.startsWith("/api/v1/employees?")) {
+        if (shouldFail) {
+          shouldFail = false;
+          return Response.json({ detail: "Database temporarily unavailable" }, { status: 503 });
+        }
+        return Response.json(page([employee]));
+      }
+      return Response.json({ detail: "Unexpected test request." }, { status: 500 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<AdminPortal />);
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hr-manager" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Database temporarily unavailable");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Robin Mwaniki")).toBeInTheDocument();
+  });
+
   it("requires an authenticated HR or Super Admin account", () => {
     render(<AdminPortal />);
     expect(screen.getByRole("heading", { name: "Sign in to FaceAttend" })).toBeInTheDocument();
