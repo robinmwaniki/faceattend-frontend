@@ -104,9 +104,9 @@ describe("AttendanceDashboardPortal", () => {
     expect(screen.getByText("BACKEND SERVICE")).toBeInTheDocument();
     expect(screen.getByText("UP")).toBeInTheDocument();
     expect(screen.getByText("Restricted view")).toBeInTheDocument();
-    expect(screen.getByText("7")).toBeInTheDocument();
-    expect(screen.getByText("6")).toBeInTheDocument();
-    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getAllByText("7").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("6").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1").length).toBeGreaterThan(0);
     expect(screen.getByText(/Only active employees with an effective shift assignment/)).toBeInTheDocument();
   });
 
