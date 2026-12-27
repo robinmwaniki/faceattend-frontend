@@ -79,6 +79,9 @@ export function AttendanceReviewPortal() {
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
         setSession(null);
+        setRecords([]);
+        setCorrections([]);
+        setReviewNotes({});
         setError("Your session has expired. Sign in again.");
       } else {
         setError(cause instanceof Error ? cause.message : "Unable to load attendance records.");
@@ -138,6 +141,9 @@ export function AttendanceReviewPortal() {
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
         setSession(null);
+        setRecords([]);
+        setCorrections([]);
+        setReviewNotes({});
         setError("Your session has expired. Sign in again.");
       } else {
         setError(cause instanceof Error ? cause.message : "Unable to review correction.");
