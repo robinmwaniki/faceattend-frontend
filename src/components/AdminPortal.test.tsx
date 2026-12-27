@@ -276,7 +276,11 @@ describe("HR administration access and employee workflows", () => {
     expect(await screen.findByRole("heading", { name: "HR administration" })).toBeInTheDocument();
     expect(await screen.findByText("Robin Mwaniki")).toBeInTheDocument();
 
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-26T22:30:00.000Z"));
     fireEvent.click(screen.getByRole("button", { name: "Add employee" }));
+    expect(screen.getByLabelText("Hire date")).toHaveValue("2026-12-27");
+    vi.useRealTimers();
     fireEvent.change(screen.getByLabelText("Employee number"), { target: { value: "EMP-002" } });
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Amina" } });
     fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Otieno" } });
