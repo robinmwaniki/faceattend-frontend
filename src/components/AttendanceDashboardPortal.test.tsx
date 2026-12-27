@@ -18,6 +18,16 @@ const hrAccount = {
   roles: ["HR_MANAGER"],
 };
 
+const kioskSummary = {
+  totalKiosks: 8,
+  pendingKiosks: 1,
+  activeKiosks: 4,
+  staleActiveKiosks: 2,
+  suspendedKiosks: 2,
+  revokedKiosks: 1,
+  generatedAt: "2026-12-27T10:00:00Z",
+};
+
 const analytics = {
   period: "DAILY",
   fromDate: "2026-12-21",
@@ -90,6 +100,7 @@ describe("AttendanceDashboardPortal", () => {
       const url = String(input);
       if (url.endsWith("/api/v1/auth/login")) return response(hrAccount);
       if (url.startsWith("/api/v1/admin/attendance-analytics?")) return response(analytics);
+      if (url.endsWith("/api/v1/admin/attendance-dashboard/kiosk-fleet")) return response(kioskSummary);
       if (url.endsWith("/actuator/health")) return response({ status: "UP" });
       return response({ detail: "Unexpected request." }, 404);
     });
@@ -103,7 +114,8 @@ describe("AttendanceDashboardPortal", () => {
     expect(screen.getByText("Absent employee-days")).toBeInTheDocument();
     expect(screen.getByText("BACKEND SERVICE")).toBeInTheDocument();
     expect(screen.getByText("UP")).toBeInTheDocument();
-    expect(screen.getByText("Restricted view")).toBeInTheDocument();
+    expect(screen.getByText("4 active · 2 stale")).toBeInTheDocument();
+    expect(screen.getByText(/Device-level details remain restricted to Super Admin/)).toBeInTheDocument();
     expect(screen.getAllByText("7").length).toBeGreaterThan(0);
     expect(screen.getAllByText("6").length).toBeGreaterThan(0);
     expect(screen.getAllByText("1").length).toBeGreaterThan(0);
@@ -117,6 +129,7 @@ describe("AttendanceDashboardPortal", () => {
       if (url.startsWith("/api/v1/admin/attendance-analytics?")) {
         return response({ ...analytics, period: url.includes("period=WEEKLY") ? "WEEKLY" : "DAILY" });
       }
+      if (url.endsWith("/api/v1/admin/attendance-dashboard/kiosk-fleet")) return response(kioskSummary);
       if (url.endsWith("/actuator/health")) return response({ status: "UP" });
       return response({ detail: "Unexpected request." }, 404);
     });
