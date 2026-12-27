@@ -77,3 +77,18 @@ export function getAttendanceAnalytics(
 export function getBackendHealth(): Promise<BackendHealthResponse> {
   return request<BackendHealthResponse>("/actuator/health");
 }
+
+
+export interface KioskFleetSummary {
+  totalKiosks: number;
+  pendingKiosks: number;
+  activeKiosks: number;
+  staleActiveKiosks: number;
+  suspendedKiosks: number;
+  revokedKiosks: number;
+  generatedAt: string;
+}
+
+export function getKioskFleetSummary(token: string): Promise<KioskFleetSummary> {
+  return request("/api/v1/admin/attendance-dashboard/kiosk-fleet", token);
+}
