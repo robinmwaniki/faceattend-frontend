@@ -342,7 +342,16 @@ export function AdminPortal() {
         </button>
       </nav>
 
-      {error && <div className="admin-alert" role="alert">{error}</div>}
+      {error && (
+        <div className="admin-alert" role="alert">
+          {error}
+          {session && (
+            <button type="button" className="button-secondary" onClick={() => void refresh()} disabled={busy}>
+              Retry
+            </button>
+          )}
+        </div>
+      )}
       {notice && <div className="admin-notice" role="status">{notice}</div>}
 
       {section === "employees" && (
