@@ -35,6 +35,19 @@ export interface KioskWrite {
   location: string;
 }
 
+export interface KioskCredentialMetadata {
+  credentialId: string;
+  issuedAt: string;
+  revokedAt: string | null;
+  active: boolean;
+}
+
+export interface KioskCredentialResponse {
+  credentialId: string;
+  secret: string;
+  issuedAt: string;
+}
+
 export interface KioskAuthResponse {
   accessToken: string;
   tokenType: string;
@@ -132,3 +145,48 @@ export function logoutKioskAdmin(token: string): Promise<void> {
 }
 
 export { ApiError };
+
+export function listKioskCredentials(
+  token: string,
+  kioskId: string,
+): Promise<KioskCredentialMetadata[]> {
+  return request<KioskCredentialMetadata[]>(
+    `/api/v1/admin/kiosks/${kioskId}/credentials`,
+    token,
+  );
+}
+
+export function issueKioskCredential(
+  token: string,
+  kioskId: string,
+): Promise<KioskCredentialResponse> {
+  return request<KioskCredentialResponse>(
+    `/api/v1/admin/kiosks/${kioskId}/credentials`,
+    token,
+    { method: "POST" },
+  );
+}
+
+export function rotateKioskCredential(
+  token: string,
+  kioskId: string,
+  credentialId: string,
+): Promise<KioskCredentialResponse> {
+  return request<KioskCredentialResponse>(
+    `/api/v1/admin/kiosks/${kioskId}/credentials/${credentialId}/rotate`,
+    token,
+    { method: "POST" },
+  );
+}
+
+export function revokeKioskCredential(
+  token: string,
+  kioskId: string,
+  credentialId: string,
+): Promise<void> {
+  return request<void>(
+    `/api/v1/admin/kiosks/${kioskId}/credentials/${credentialId}/revoke`,
+    token,
+    { method: "POST" },
+  );
+}
