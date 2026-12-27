@@ -476,11 +476,11 @@ export function KioskAdminPortal() {
                       <td>{credential.active ? "Active" : "Revoked"}</td>
                       <td>{formatDate(credential.revokedAt)}</td>
                       <td className="admin-actions">
-                        {credential.active && selectedKiosk?.status !== "REVOKED" && selectedKiosk?.status !== "SUSPENDED" && (
+                        {credential.active && selectedKiosk && selectedKiosk.status !== "REVOKED" && selectedKiosk.status !== "SUSPENDED" && (
                           <button type="button" className="admin-button admin-button--small admin-button--secondary" onClick={() => void rotateCredential(selectedKiosk, credential)} disabled={busy}>Rotate</button>
                         )}
-                        {credential.active && (
-                          <button type="button" className="admin-button admin-button--small admin-button--danger" onClick={() => void revokeCredential(selectedKiosk!, credential)} disabled={busy}>Revoke credential</button>
+                        {credential.active && selectedKiosk && (
+                          <button type="button" className="admin-button admin-button--small admin-button--danger" onClick={() => void revokeCredential(selectedKiosk, credential)} disabled={busy}>Revoke credential</button>
                         )}
                       </td>
                     </tr>
