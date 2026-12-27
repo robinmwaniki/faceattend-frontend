@@ -249,7 +249,16 @@ export function AdminPortal() {
           <p className="admin-eyebrow">SECURE ADMINISTRATOR ACCESS</p>
           <h1 id="admin-login-title">Sign in to FaceAttend</h1>
           <p>Use your authorized HR Manager or Super Admin account.</p>
-          {error && <div className="admin-alert" role="alert">{error}</div>}
+          {error && (
+        <div className="admin-alert" role="alert">
+          {error}
+          {session && (
+            <button type="button" className="button-secondary" onClick={() => void refresh()} disabled={busy}>
+              Retry
+            </button>
+          )}
+        </div>
+      )}
           <form onSubmit={handleLogin} className="admin-form">
             <label>
               Username
@@ -333,11 +342,20 @@ export function AdminPortal() {
         </button>
       </nav>
 
-      {error && <div className="admin-alert" role="alert">{error}</div>}
+      {error && (
+        <div className="admin-alert" role="alert">
+          {error}
+          {session && (
+            <button type="button" className="button-secondary" onClick={() => void refresh()} disabled={busy}>
+              Retry
+            </button>
+          )}
+        </div>
+      )}
       {notice && <div className="admin-notice" role="status">{notice}</div>}
 
       {section === "employees" && (
-        <section className="admin-card" aria-labelledby="employees-title">
+        <section className="admin-card" aria-labelledby="employees-title" aria-busy={busy}>
           <div className="admin-card-heading">
             <div>
               <p className="admin-eyebrow">WORKFORCE DIRECTORY</p>
@@ -403,7 +421,7 @@ export function AdminPortal() {
                     </td>
                   </tr>
                 ))}
-                {filteredEmployees.length === 0 && <tr><td colSpan={5} className="admin-empty">{busy ? "Loading records…" : "No employees found on this page."}</td></tr>}
+                {filteredEmployees.length === 0 && <tr><td colSpan={5} className="admin-empty" role="status" aria-live="polite">{busy ? "Loading records…" : "No employees found on this page."}</td></tr>}
               </tbody>
             </table>
           </div>
@@ -412,7 +430,7 @@ export function AdminPortal() {
       )}
 
       {section === "departments" && (
-        <section className="admin-card" aria-labelledby="departments-title">
+        <section className="admin-card" aria-labelledby="departments-title" aria-busy={busy}>
           <div className="admin-card-heading">
             <div><p className="admin-eyebrow">ORGANIZATION STRUCTURE</p><h2 id="departments-title">Departments</h2></div>
             <button type="button" onClick={() => { setEditingDepartmentId(undefined); setDepartmentDraft({ code: "", name: "" }); setDepartmentFormOpen(true); }}>
@@ -449,7 +467,7 @@ export function AdminPortal() {
                     </td>
                   </tr>
                 ))}
-                {(departmentPage?.content ?? []).length === 0 && <tr><td colSpan={4} className="admin-empty">{busy ? "Loading records…" : "No departments found."}</td></tr>}
+                {(departmentPage?.content ?? []).length === 0 && <tr><td colSpan={4} className="admin-empty" role="status" aria-live="polite">{busy ? "Loading records…" : "No departments found."}</td></tr>}
               </tbody>
             </table>
           </div>
