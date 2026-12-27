@@ -5,7 +5,13 @@ import {
   type KioskAuthResponse,
   type KioskStatus,
   type KioskWrite,
+  type KioskCredentialMetadata,
+  type KioskCredentialResponse,
   listKiosks,
+  listKioskCredentials,
+  issueKioskCredential,
+  rotateKioskCredential,
+  revokeKioskCredential,
   loginKioskAdmin,
   logoutKioskAdmin,
   saveKiosk,
@@ -41,6 +47,9 @@ export function KioskAdminPortal() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [credentialKioskId, setCredentialKioskId] = useState<string | null>(null);
+  const [credentialRows, setCredentialRows] = useState<KioskCredentialMetadata[]>([]);
+  const [provisionedCredential, setProvisionedCredential] = useState<(KioskCredentialResponse & { kioskId: string; kioskName: string }) | null>(null);
 
   const authorized = Boolean(session?.roles.some((role) => allowedRoles.includes(role)));
 
@@ -57,6 +66,7 @@ export function KioskAdminPortal() {
       if (cause instanceof ApiError && cause.status === 401) {
         setSession(null);
         setKiosks([]);
+        closeCredentials();
         setError("Your session has expired. Sign in again.");
       } else {
         setError(cause instanceof Error ? cause.message : "Unable to load kiosks.");
@@ -71,6 +81,112 @@ export function KioskAdminPortal() {
     // Refresh when the authenticated identity or server-side list filters change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.accessToken, authorized, page, status]);
+
+  async function reloadCredentialRows(kioskId: string, token = session?.accessToken) {
+    if (!token) return;
+    const result = await listKioskCredentials(token, kioskId);
+    setCredentialRows(result);
+  }
+
+  async function openCredentials(kiosk: Kiosk) {
+    if (!session) return;
+    setCredentialKioskId(kiosk.id);
+    setCredentialRows([]);
+    setProvisionedCredential(null);
+    setBusy(true);
+    setError("");
+    try {
+      await reloadCredentialRows(kiosk.id, session.accessToken);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSession(null);
+        closeCredentials();
+        setError("Your session has expired. Sign in again.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to load kiosk credentials.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function closeCredentials() {
+    setCredentialKioskId(null);
+    setCredentialRows([]);
+    setProvisionedCredential(null);
+  }
+
+  async function issueCredential(kiosk: Kiosk) {
+    if (!session || !window.confirm(
+      `Issue a credential for ${kiosk.name}? The secret will be shown once. Store it in protected kiosk storage.`,
+    )) return;
+    setBusy(true);
+    setError("");
+    try {
+      const issued = await issueKioskCredential(session.accessToken, kiosk.id);
+      setProvisionedCredential({ ...issued, kioskId: kiosk.id, kioskName: kiosk.name });
+      await reloadCredentialRows(kiosk.id, session.accessToken);
+      setNotice("Credential issued. Copy the secret now; it cannot be retrieved later.");
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSession(null);
+        closeCredentials();
+        setError("Your session has expired. Sign in again.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to issue kiosk credential.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function rotateCredential(kiosk: Kiosk, credential: KioskCredentialMetadata) {
+    if (!session || !window.confirm(
+      `Rotate the credential for ${kiosk.name}? The old credential will be revoked immediately and the new secret is shown once.`,
+    )) return;
+    setBusy(true);
+    setError("");
+    try {
+      const rotated = await rotateKioskCredential(session.accessToken, kiosk.id, credential.credentialId);
+      setProvisionedCredential({ ...rotated, kioskId: kiosk.id, kioskName: kiosk.name });
+      await reloadCredentialRows(kiosk.id, session.accessToken);
+      setNotice("Credential rotated. Copy the new secret now; it cannot be retrieved later.");
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSession(null);
+        closeCredentials();
+        setError("Your session has expired. Sign in again.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to rotate kiosk credential.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revokeCredential(kiosk: Kiosk, credential: KioskCredentialMetadata) {
+    if (!session || !window.confirm(
+      `Revoke this credential for ${kiosk.name}? The kiosk will no longer authenticate with it.`,
+    )) return;
+    setBusy(true);
+    setError("");
+    try {
+      await revokeKioskCredential(session.accessToken, kiosk.id, credential.credentialId);
+      setProvisionedCredential(null);
+      await reloadCredentialRows(kiosk.id, session.accessToken);
+      setNotice("Credential revoked.");
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSession(null);
+        closeCredentials();
+        setError("Your session has expired. Sign in again.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to revoke kiosk credential.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,6 +219,7 @@ export function KioskAdminPortal() {
     }
     setSession(null);
     setKiosks([]);
+    closeCredentials();
     setNotice("");
     setError("");
   }
@@ -166,6 +283,7 @@ export function KioskAdminPortal() {
       const resultLabel = { activate: "activated", suspend: "suspended", reactivate: "reactivated", revoke: "revoked" }[action];
       setNotice(`Kiosk ${resultLabel}.`);
       await refresh(session.accessToken);
+      if (action === "revoke") closeCredentials();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update kiosk status.");
     } finally {
@@ -186,7 +304,7 @@ export function KioskAdminPortal() {
         <section className="admin-login-card" aria-labelledby="kiosk-login-title">
           <p className="admin-eyebrow">SECURE ADMINISTRATOR ACCESS</p>
           <h1 id="kiosk-login-title">Manage kiosks</h1>
-          <p>Sign in with an authorized HR Manager or Super Admin account.</p>
+          <p>Sign in with an authorized Super Admin account.</p>
           {error && <div className="admin-alert" role="alert">{error}</div>}
           <form onSubmit={handleLogin} className="admin-form">
             <label>
@@ -256,7 +374,7 @@ export function KioskAdminPortal() {
         <div className="admin-filters">
           <label>
             Filter by status
-            <select value={status} onChange={(event) => { setStatus(event.target.value as KioskStatus | ""); setPage(0); }}>
+            <select value={status} onChange={(event) => { setStatus(event.target.value as KioskStatus | ""); setPage(0); closeCredentials(); }}>
               <option value="">All statuses</option>
               <option value="PENDING">Pending</option>
               <option value="ACTIVE">Active</option>
@@ -297,6 +415,7 @@ export function KioskAdminPortal() {
                     {kiosk.status === "PENDING" && <button type="button" className="admin-button admin-button--small" onClick={() => void runTransition(kiosk, "activate")} disabled={busy}>Activate</button>}
                     {kiosk.status === "ACTIVE" && <button type="button" className="admin-button admin-button--small admin-button--secondary" onClick={() => void runTransition(kiosk, "suspend")} disabled={busy}>Suspend</button>}
                     {kiosk.status === "SUSPENDED" && <button type="button" className="admin-button admin-button--small" onClick={() => void runTransition(kiosk, "reactivate")} disabled={busy}>Reactivate</button>}
+                    <button type="button" className="admin-button admin-button--small admin-button--secondary" onClick={() => void openCredentials(kiosk)} disabled={busy} aria-label={`Manage credentials for ${kiosk.name}`}>Credentials</button>
                     {kiosk.status !== "REVOKED" && <button type="button" className="admin-button admin-button--small admin-button--danger" onClick={() => void runTransition(kiosk, "revoke")} disabled={busy}>Revoke</button>}
                   </td>
                 </tr>
@@ -314,7 +433,67 @@ export function KioskAdminPortal() {
           </div>
         </div>
       </section>
-      <footer className="admin-footer">FaceAttend · Kiosk lifecycle actions are recorded by the backend.</footer>
+
+      {credentialKioskId && (
+        <section className="admin-card" aria-labelledby="credential-manager-title">
+          <div className="admin-card-heading">
+            <div>
+              <h2 id="credential-manager-title">
+                Credentials for {kiosks.find((item) => item.id === credentialKioskId)?.name ?? "kiosk"}
+              </h2>
+              <p>Secret material is shown only immediately after issue or rotation and is never retrievable from this list.</p>
+            </div>
+            <button type="button" className="admin-button admin-button--secondary" onClick={closeCredentials} disabled={busy}>Close</button>
+          </div>
+
+          {provisionedCredential?.kioskId === credentialKioskId && (
+            <div className="admin-alert" role="status">
+              <p><strong>Copy this secret now.</strong> It will not be shown again after you hide it or close this panel.</p>
+              <p><strong>Credential ID:</strong> <code>{provisionedCredential.credentialId}</code></p>
+              <p><strong>Secret:</strong> <code>{provisionedCredential.secret}</code></p>
+              <button type="button" className="admin-button admin-button--secondary" onClick={() => setProvisionedCredential(null)}>Hide secret</button>
+            </div>
+          )}
+
+          {(() => {
+            const selectedKiosk = kiosks.find((item) => item.id === credentialKioskId);
+            const hasActiveCredential = credentialRows.some((item) => item.active);
+            return selectedKiosk && selectedKiosk.status !== "REVOKED" && selectedKiosk.status !== "SUSPENDED" && !hasActiveCredential
+              ? <button type="button" className="admin-button" onClick={() => void issueCredential(selectedKiosk)} disabled={busy}>Issue credential</button>
+              : null;
+          })()}
+
+          <div className="admin-table-wrap">
+            <table className="admin-table" aria-label="Kiosk credential history">
+              <thead><tr><th scope="col">Credential ID</th><th scope="col">Issued</th><th scope="col">Status</th><th scope="col">Revoked</th><th scope="col">Actions</th></tr></thead>
+              <tbody>
+                {credentialRows.map((credential) => {
+                  const selectedKiosk = kiosks.find((item) => item.id === credentialKioskId);
+                  return (
+                    <tr key={credential.credentialId}>
+                      <td><code>{credential.credentialId}</code></td>
+                      <td>{formatDate(credential.issuedAt)}</td>
+                      <td>{credential.active ? "Active" : "Revoked"}</td>
+                      <td>{formatDate(credential.revokedAt)}</td>
+                      <td className="admin-actions">
+                        {credential.active && selectedKiosk && selectedKiosk.status !== "REVOKED" && selectedKiosk.status !== "SUSPENDED" && (
+                          <button type="button" className="admin-button admin-button--small admin-button--secondary" onClick={() => void rotateCredential(selectedKiosk, credential)} disabled={busy}>Rotate</button>
+                        )}
+                        {credential.active && selectedKiosk && (
+                          <button type="button" className="admin-button admin-button--small admin-button--danger" onClick={() => void revokeCredential(selectedKiosk, credential)} disabled={busy}>Revoke credential</button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!busy && credentialRows.length === 0 && <tr><td colSpan={5} className="admin-empty">No credentials have been issued for this kiosk.</td></tr>}
+                {busy && credentialRows.length === 0 && <tr><td colSpan={5} className="admin-empty">Loading credential metadata…</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      <footer className="admin-footer">FaceAttend · Kiosk lifecycle and credential actions are recorded by the backend.</footer>
     </main>
   );
 }
