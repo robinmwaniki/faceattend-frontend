@@ -84,8 +84,12 @@ describe("kiosk fleet administration", () => {
     expect(await screen.findByRole("heading", { name: "Credentials for Main lobby" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Issue credential" }));
     expect(await screen.findByText("first-secret-once")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Copy this secret now.");
+    expect(screen.getByText("Copy this secret now.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Hide secret" }));
+    expect(screen.queryByText("first-secret-once")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Manage credentials for Main lobby" }));
+    expect(await screen.findByRole("heading", { name: "Credentials for Main lobby" })).toBeInTheDocument();
     expect(screen.queryByText("first-secret-once")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Rotate" }));
