@@ -310,6 +310,7 @@ export function AdminPortal() {
           <span>FaceAttend</span>
         </a>
         <div className="admin-user">
+          <a className="button-text" href="/admin/dashboard">Attendance dashboard</a>
           <span>{session.username} · {session.roles.join(", ")}</span>
           <button type="button" className="button-secondary" onClick={() => void handleLogout()}>
             Sign out

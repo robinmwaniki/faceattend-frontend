@@ -186,3 +186,38 @@ button, input, select, textarea { min-height: 44px; }
 @media (max-width: 700px) {
   .attendance-filters { grid-template-columns: 1fr; }
 }
+
+
+/* HR attendance dashboard */
+.dashboard-nav { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .8rem 1.1rem; }
+.dashboard-nav a { color: #176b87; font-size: .85rem; font-weight: 700; text-decoration: none; }
+.dashboard-nav a:hover { text-decoration: underline; }
+.dashboard-nav a:focus-visible { outline: 3px solid #0b6e8a; outline-offset: 3px; }
+.dashboard-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 1rem; align-items: end; margin-bottom: 1.25rem; }
+.dashboard-filters label { display: grid; gap: .4rem; color: #334e68; font-size: .85rem; font-weight: 650; }
+.dashboard-filters input, .dashboard-filters select { width: 100%; min-width: 0; border: 1px solid #bcccdc; border-radius: .5rem; padding: .7rem .75rem; background: #fff; color: #102a43; font: inherit; }
+.dashboard-filters input:focus-visible, .dashboard-filters select:focus-visible { outline: 3px solid rgb(23 107 135 / 18%); border-color: #176b87; }
+.dashboard-status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+.dashboard-status-card, .dashboard-metric { min-width: 0; padding: 1.25rem; border: 1px solid #d9e2ec; border-radius: .85rem; background: #fff; }
+.dashboard-status-card { display: grid; gap: .5rem; }
+.dashboard-status-card strong { font-size: 1.45rem; letter-spacing: -.03em; }
+.dashboard-status-card p { margin: 0; color: #486581; font-size: .85rem; line-height: 1.5; }
+.dashboard-status--up { color: #276749; }
+.dashboard-status--down { color: #9b2c2c; }
+.dashboard-status--unknown { color: #744210; }
+.dashboard-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+.dashboard-metric { display: grid; gap: .55rem; }
+.dashboard-metric span { color: #486581; font-size: .8rem; font-weight: 650; }
+.dashboard-metric strong { color: #102a43; font-size: clamp(1.5rem, 3vw, 2.25rem); letter-spacing: -.05em; }
+.dashboard-table-card { margin-top: 1.25rem; }
+.dashboard-table-card .admin-card-heading > span { color: #486581; font-size: .82rem; }
+.dashboard-table { min-width: 760px; }
+.dashboard-table th { white-space: nowrap; }
+@media (max-width: 900px) {
+  .dashboard-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .dashboard-nav { justify-content: flex-start; }
+  .dashboard-filters, .dashboard-status-grid, .dashboard-metrics { grid-template-columns: 1fr; }
+}

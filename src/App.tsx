@@ -3,10 +3,15 @@ import { KioskStatusScreen } from "./components/KioskStatusScreen";
 import { AdminPortal } from "./components/AdminPortal";
 import { KioskAdminPortal } from "./components/KioskAdminPortal";
 import { AttendanceReviewPortal } from "./components/AttendanceReviewPortal";
+import { AttendanceDashboardPortal } from "./components/AttendanceDashboardPortal";
 
 export default function App() {
   if (window.location.pathname === "/my/attendance" || window.location.pathname.startsWith("/my/attendance/")) {
     return <EmployeeAttendancePortal />;
+  }
+
+  if (window.location.pathname === "/admin/dashboard" || window.location.pathname.startsWith("/admin/dashboard/")) {
+    return <AttendanceDashboardPortal />;
   }
 
   if (window.location.pathname === "/admin/kiosks" || window.location.pathname.startsWith("/admin/kiosks/")) {
