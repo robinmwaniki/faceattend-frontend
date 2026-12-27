@@ -4,9 +4,11 @@ import { login, logout, type AuthResponse } from "../lib/adminApi";
 import {
   getAttendanceAnalytics,
   getBackendHealth,
+  getKioskFleetSummary,
   type AttendanceAnalyticsPeriod,
   type AttendanceAnalyticsResponse,
   type BackendHealthResponse,
+  type KioskFleetSummary,
 } from "../lib/attendanceAnalyticsApi";
 
 function businessToday(): string {
@@ -81,6 +83,7 @@ export function AttendanceDashboardPortal() {
   const [period, setPeriod] = useState<AttendanceAnalyticsPeriod>("DAILY");
   const [data, setData] = useState<AttendanceAnalyticsResponse | null>(null);
   const [health, setHealth] = useState<BackendHealthResponse["status"]>("UNKNOWN");
+  const [kioskSummary, setKioskSummary] = useState<KioskFleetSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -108,17 +111,31 @@ export function AttendanceDashboardPortal() {
         period,
       );
       setData(analytics);
-      try {
-        const result = await getBackendHealth();
-        setHealth(result.status);
-      } catch {
+      const [healthResult, kioskResult] = await Promise.allSettled([
+        getBackendHealth(),
+        getKioskFleetSummary(session.accessToken),
+      ]);
+      const statusNotices: string[] = [];
+      if (healthResult.status === "fulfilled") {
+        setHealth(healthResult.value.status);
+      } else {
         setHealth("UNKNOWN");
-        setNotice("Attendance data loaded, but backend health status could not be checked.");
+        statusNotices.push("Backend health status could not be checked.");
+      }
+      if (kioskResult.status === "fulfilled") {
+        setKioskSummary(kioskResult.value);
+      } else {
+        setKioskSummary(null);
+        statusNotices.push("Kiosk fleet summary could not be loaded.");
+      }
+      if (statusNotices.length > 0) {
+        setNotice(`Attendance data loaded. ${statusNotices.join(" ")}`);
       }
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
         setSession(null);
         setData(null);
+        setKioskSummary(null);
         setError("Your session has expired. Sign in again.");
       } else {
         setError(cause instanceof Error ? cause.message : "Unable to load attendance analytics.");
@@ -163,6 +180,7 @@ export function AttendanceDashboardPortal() {
     }
     setSession(null);
     setData(null);
+    setKioskSummary(null);
     setNotice("");
     setError("");
   }
@@ -299,12 +317,22 @@ export function AttendanceDashboardPortal() {
         </article>
         <article className="dashboard-status-card">
           <span className="admin-eyebrow">KIOSK FLEET</span>
-          <strong>{canViewKioskFleet ? "Fleet management" : "Restricted view"}</strong>
-          <p>
-            {canViewKioskFleet
-              ? "Open the kiosk fleet page for individual device status."
-              : "Kiosk device details are restricted to Super Admin. HR access to an aggregate fleet summary is pending."}
-          </p>
+          {kioskSummary ? (
+            <>
+              <strong>{number(kioskSummary.activeKiosks)} active · {number(kioskSummary.staleActiveKiosks)} stale</strong>
+              <p>
+                {number(kioskSummary.totalKiosks)} total · {number(kioskSummary.pendingKiosks)} pending ·
+                {" "}{number(kioskSummary.suspendedKiosks)} suspended · {number(kioskSummary.revokedKiosks)} revoked.
+                {canViewKioskFleet && <> <a href="/admin/kiosks">Manage devices</a>.</>}
+                {!canViewKioskFleet && " Device-level details remain restricted to Super Admin."}
+              </p>
+            </>
+          ) : (
+            <>
+              <strong>Status unavailable</strong>
+              <p>Kiosk fleet summary could not be loaded. Retry the dashboard report.</p>
+            </>
+          )}
         </article>
       </section>
 
