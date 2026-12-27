@@ -175,7 +175,7 @@ describe("AttendanceReviewPortal", () => {
 
   it("filters correction requests on the current page and honors a cancelled rejection confirmation", async () => {
     const second = { ...pendingCorrection, correctionId: "correction-2", employeeReference: "employee-2", reason: "Other reason" };
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.endsWith("/api/v1/auth/login")) return response(hrAccount);
       if (url.startsWith("/api/v1/admin/attendance-sessions?")) return response(sessionPage);
