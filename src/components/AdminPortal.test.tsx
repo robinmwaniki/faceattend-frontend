@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminPortal } from "./AdminPortal";
 
@@ -124,14 +124,14 @@ describe("HR administration access and employee workflows", () => {
             ...departments,
             { ...department, id: "department-2", code: body.code, name: body.name },
           ];
-          return Response.json(departments[1], { status: 201 });
+          return Response.json(departments[1]!, { status: 201 });
         }
         if (url === "/api/v1/departments/department-2" && init?.method === "PUT") {
           const body = JSON.parse(String(init.body)) as { code: string; name: string };
           departments = departments.map((item) =>
             item.id === "department-2" ? { ...item, ...body } : item,
           );
-          return Response.json(departments[1]);
+          return Response.json(departments[1]!);
         }
         if (url.endsWith("/api/v1/departments/department-2/deactivate")) {
           departments = departments.map((item) =>
@@ -164,7 +164,9 @@ describe("HR administration access and employee workflows", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Department created.");
     expect(await screen.findByText("Finance")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const financeRow = screen.getByText("Finance").closest("tr");
+    expect(financeRow).not.toBeNull();
+    fireEvent.click(within(financeRow as HTMLElement).getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Department name"), {
       target: { value: "Finance and Operations" },
     });
@@ -172,9 +174,13 @@ describe("HR administration access and employee workflows", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Department updated.");
     expect(await screen.findByText("Finance and Operations")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+    const updatedFinanceRow = screen.getByText("Finance and Operations").closest("tr");
+    expect(updatedFinanceRow).not.toBeNull();
+    fireEvent.click(within(updatedFinanceRow as HTMLElement).getByRole("button", { name: "Deactivate" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Department deactivated.");
-    fireEvent.click(await screen.findByRole("button", { name: "Reactivate" }));
+    const inactiveFinanceRow = screen.getByText("Finance and Operations").closest("tr");
+    expect(inactiveFinanceRow).not.toBeNull();
+    fireEvent.click(within(inactiveFinanceRow as HTMLElement).getByRole("button", { name: "Reactivate" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Department reactivated.");
 
     expect(fetchMock).toHaveBeenCalledWith(
