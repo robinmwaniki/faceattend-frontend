@@ -39,6 +39,7 @@ export function AttendanceReviewPortal() {
   const [recordStatus, setRecordStatus] = useState("");
   const [employeeReference, setEmployeeReference] = useState("");
   const [correctionStatus, setCorrectionStatus] = useState("PENDING");
+  const [correctionSearch, setCorrectionSearch] = useState("");
   const [page, setPage] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -48,6 +49,10 @@ export function AttendanceReviewPortal() {
   const [notice, setNotice] = useState("");
 
   const authorized = Boolean(session?.roles.some((role) => role === "SUPER_ADMIN" || role === "HR_MANAGER"));
+  const filteredCorrections = corrections.filter((item) =>
+    [item.correctionId, item.sessionId, item.employeeReference, item.reason, item.requestedByUserReference]
+      .some((value) => value.toLowerCase().includes(correctionSearch.trim().toLowerCase())),
+  );
 
   const refresh = useCallback(async () => {
     if (!session) return;
@@ -74,6 +79,9 @@ export function AttendanceReviewPortal() {
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
         setSession(null);
+        setRecords([]);
+        setCorrections([]);
+        setReviewNotes({});
         setError("Your session has expired. Sign in again.");
       } else {
         setError(cause instanceof Error ? cause.message : "Unable to load attendance records.");
@@ -115,6 +123,8 @@ export function AttendanceReviewPortal() {
     setSession(null);
     setRecords([]);
     setCorrections([]);
+    setReviewNotes({});
+    setCorrectionSearch("");
   }
 
   async function decide(item: AttendanceCorrection, decision: "approve" | "reject") {
@@ -129,7 +139,15 @@ export function AttendanceReviewPortal() {
       setNotice(`Correction ${decision === "approve" ? "approved" : "rejected"}.`);
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to review correction.");
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSession(null);
+        setRecords([]);
+        setCorrections([]);
+        setReviewNotes({});
+        setError("Your session has expired. Sign in again.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to review correction.");
+      }
     } finally {
       setBusy(false);
     }
@@ -143,7 +161,7 @@ export function AttendanceReviewPortal() {
           <p className="admin-eyebrow">AUTHORIZED HR ACCESS</p>
           <h1 id="attendance-login-title">Attendance review</h1>
           <p>Sign in with an HR Manager or Super Admin account.</p>
-          {error && <div className="admin-alert" role="alert">{error}</div>}
+          {error && <div className="admin-alert" role="alert">{error}{session && <button type="button" className="button-secondary" onClick={() => void refresh()} disabled={busy}>Retry</button>}</div>}
           <form className="admin-form" onSubmit={(event) => void handleLogin(event)}>
             <label>Username<input autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} /></label>
             <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
@@ -171,9 +189,9 @@ export function AttendanceReviewPortal() {
         <button className={view === "sessions" ? "is-active" : ""} aria-current={view === "sessions" ? "page" : undefined} onClick={() => { setView("sessions"); setPage(0); setError(""); }}>Attendance records</button>
         <button className={view === "corrections" ? "is-active" : ""} aria-current={view === "corrections" ? "page" : undefined} onClick={() => { setView("corrections"); setPage(0); setError(""); }}>Correction requests</button>
       </nav>
-      {error && <div className="admin-alert" role="alert">{error}</div>}
+      {error && <div className="admin-alert" role="alert">{error}{session && <button type="button" className="button-secondary" onClick={() => void refresh()} disabled={busy}>Retry</button>}</div>}
       {notice && <div className="admin-notice" role="status">{notice}</div>}
-      <section className="admin-card">
+      <section className="admin-card" aria-busy={busy}>
         {view === "sessions" ? (
           <>
             <div className="admin-card-heading"><div><p className="admin-eyebrow">AUTHORITATIVE RECORDS</p><h2>Attendance sessions</h2></div><button className="button-secondary" onClick={() => void refresh()} disabled={busy}>Refresh</button></div>
@@ -184,7 +202,7 @@ export function AttendanceReviewPortal() {
               <label>Employee reference<input type="text" value={employeeReference} onChange={(event) => { setEmployeeReference(event.target.value); setPage(0); }} placeholder="Employee UUID" /></label>
             </div>
             <div className="admin-table-wrap"><table className="admin-table attendance-table">
-              <thead><tr><th>Employee</th><th>Work date</th><th>Check-in</th><th>Check-out</th><th>Duration</th><th>Schedule</th><th>Exceptions</th></tr></thead>
+              <thead><tr><th scope="col">Employee</th><th scope="col">Work date</th><th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col">Duration</th><th scope="col">Schedule</th><th scope="col">Exceptions</th></tr></thead>
               <tbody>
                 {records.map((record) => <tr key={record.sessionId}>
                   <td><strong>{record.firstName} {record.lastName}</strong><small>{record.employeeNumber}</small></td>
@@ -200,11 +218,11 @@ export function AttendanceReviewPortal() {
         ) : (
           <>
             <div className="admin-card-heading"><div><p className="admin-eyebrow">CONTROLLED WORKFLOW</p><h2>Correction requests</h2></div><button className="button-secondary" onClick={() => void refresh()} disabled={busy}>Refresh</button></div>
-            <div className="admin-filters"><label>Request status<select value={correctionStatus} onChange={(event) => { setCorrectionStatus(event.target.value); setPage(0); }}><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="">All requests</option></select></label></div>
+            <div className="admin-filters"><label>Request status<select value={correctionStatus} onChange={(event) => { setCorrectionStatus(event.target.value); setPage(0); }}><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="">All requests</option></select></label><label>Search current page<input type="search" value={correctionSearch} onChange={(event) => setCorrectionSearch(event.target.value)} placeholder="Correction, session or employee reference" /></label></div>
             <div className="attendance-correction-list">
-              {corrections.map((item) => <article className="attendance-correction" key={item.correctionId}>
+              {filteredCorrections.map((item) => <article className="attendance-correction" key={item.correctionId}>
                 <div className="admin-card-heading"><div><h3>{item.field === "CHECK_IN" ? "Check-in correction" : "Check-out correction"}</h3><p>Session {item.sessionId}</p></div><span className={`status-pill ${item.status === "APPROVED" ? "status-pill--active" : item.status === "REJECTED" ? "status-pill--revoked" : "status-pill--pending"}`}>{item.status}</span></div>
-                <dl className="attendance-diff"><div><dt>Original value</dt><dd>{nairobiDateTime(item.beforeValue)}</dd></div><div><dt>Requested value</dt><dd>{nairobiDateTime(item.requestedValue)}</dd></div><div><dt>Submitted</dt><dd>{nairobiDateTime(item.createdAt)}</dd></div><div><dt>Request reference</dt><dd>{item.correlationId}</dd></div></dl>
+                <dl className="attendance-diff"><div><dt>Original value</dt><dd>{nairobiDateTime(item.beforeValue)}</dd></div><div><dt>Requested value</dt><dd>{nairobiDateTime(item.requestedValue)}</dd></div><div><dt>Submitted</dt><dd>{nairobiDateTime(item.createdAt)}</dd></div><div><dt>Request reference</dt><dd>{item.correlationId}</dd></div><div><dt>Requested by</dt><dd>{item.requestedByUserReference}</dd></div><div><dt>Reviewed by</dt><dd>{item.reviewedByUserReference ?? "—"}</dd></div><div><dt>Reviewed at</dt><dd>{nairobiDateTime(item.reviewedAt)}</dd></div></dl>
                 <p><strong>Reason:</strong> {item.reason}</p>
                 {item.reviewNote && <p><strong>Review note:</strong> {item.reviewNote}</p>}
                 {item.status === "PENDING" && <div className="admin-form">
@@ -212,7 +230,7 @@ export function AttendanceReviewPortal() {
                   <div className="admin-form-actions"><button disabled={busy} onClick={() => void decide(item, "approve")}>Approve</button><button className="button-secondary" disabled={busy} onClick={() => void decide(item, "reject")}>Reject</button></div>
                 </div>}
               </article>)}
-              {!corrections.length && <p className="admin-empty">{busy ? "Loading correction requests…" : "No correction requests match this status."}</p>}
+              {!filteredCorrections.length && <p className="admin-empty">{busy ? "Loading correction requests…" : "No correction requests match this status."}</p>}
             </div>
           </>
         )}
