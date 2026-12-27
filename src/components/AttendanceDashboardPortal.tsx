@@ -78,6 +78,11 @@ export function AttendanceDashboardPortal() {
 
   const refresh = useCallback(async () => {
     if (!session) return;
+    if (!fromDate || !toDate || fromDate > toDate) {
+      setData(null);
+      setError("Choose a valid inclusive date range.");
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -228,6 +233,7 @@ export function AttendanceDashboardPortal() {
           From date
           <input
             type="date"
+            required
             value={fromDate}
             max={toDate}
             onChange={(event) => setFromDate(event.target.value)}
@@ -237,6 +243,7 @@ export function AttendanceDashboardPortal() {
           To date
           <input
             type="date"
+            required
             value={toDate}
             min={fromDate}
             onChange={(event) => setToDate(event.target.value)}
@@ -374,6 +381,7 @@ export function AttendanceDashboardPortal() {
             <table className="admin-table dashboard-table">
               <thead>
                 <tr>
+                  <th scope="col">Period start</th>
                   <th scope="col">Department</th>
                   <th scope="col">Expected days</th>
                   <th scope="col">Present</th>
@@ -385,6 +393,7 @@ export function AttendanceDashboardPortal() {
               <tbody>
                 {data.departments.map((item) => (
                   <tr key={`${item.periodStart}-${item.departmentReference ?? "unassigned"}`}>
+                    <td>{formatDate(item.periodStart)}</td>
                     <td>{item.departmentName}</td>
                     <td>{number(item.expectedEmployeeDays)}</td>
                     <td>{number(item.presentEmployeeDays)}</td>
