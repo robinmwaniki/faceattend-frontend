@@ -1,7 +1,8 @@
 import { ApiError } from "./api";
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\\/$/, "");
 const REQUEST_TIMEOUT_MS = 8_000;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface KioskRuntimeCredentials {
   deviceId: string;
@@ -24,11 +25,15 @@ function createKioskHeaders(credentials: KioskRuntimeCredentials): Headers {
   if (!credentials.deviceId.trim() || !credentials.credentialId.trim() || !credentials.secret) {
     throw new Error("Kiosk credentials are incomplete. Contact the system administrator.");
   }
+  const credentialId = credentials.credentialId.trim();
+  if (!UUID_PATTERN.test(credentialId)) {
+    throw new Error("Kiosk credential ID must be a valid UUID.");
+  }
 
   return new Headers({
     Accept: "application/json",
     "X-Kiosk-Device-ID": credentials.deviceId.trim(),
-    "X-Kiosk-Credential-ID": credentials.credentialId.trim(),
+    "X-Kiosk-Credential-ID": credentialId,
     "X-Kiosk-Secret": credentials.secret,
     "X-Kiosk-Timestamp": new Date().toISOString(),
     "X-Kiosk-Nonce": crypto.randomUUID(),
