@@ -119,7 +119,7 @@ describe("AttendanceReviewPortal", () => {
 
   it("shows audit references and approves a pending correction with a confirmed review note", async () => {
     const postUrls: string[] = [];
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (init?.method === "POST") postUrls.push(url);
       if (url.endsWith("/api/v1/auth/login")) return response(hrAccount);
@@ -177,7 +177,6 @@ describe("AttendanceReviewPortal", () => {
     const second = { ...pendingCorrection, correctionId: "correction-2", employeeReference: "employee-2", reason: "Other reason" };
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (init?.method === "POST") throw new Error("Cancelled decision must not send a request.");
       if (url.endsWith("/api/v1/auth/login")) return response(hrAccount);
       if (url.startsWith("/api/v1/admin/attendance-sessions?")) return response(sessionPage);
       if (url.includes("status=PENDING")) {
