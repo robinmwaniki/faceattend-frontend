@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { AttendanceReviewPortal } from "./AttendanceReviewPortal";
 
 function response(data: unknown, status = 200): Response {
@@ -112,7 +112,7 @@ describe("AttendanceReviewPortal", () => {
     signIn();
 
     expect(await screen.findByText("Alice Employee")).toBeInTheDocument();
-    expect(screen.getByText("27 Dec 2026")).toBeInTheDocument();
+    expect(screen.getByText(/27 Dec 2026/)).toBeInTheDocument();
     expect(screen.getByText(/8:00/)).toBeInTheDocument();
     expect(screen.getByText("DAY")).toBeInTheDocument();
   });
@@ -122,8 +122,11 @@ describe("AttendanceReviewPortal", () => {
       const url = String(input);
       if (url.endsWith("/api/v1/auth/login")) return response(hrAccount);
       if (url.startsWith("/api/v1/admin/attendance-sessions?")) return response(sessionPage);
-      if (url.includes("/api/v1/admin/attendance-corrections?status=PENDING")) {
+      if (url.includes("status=PENDING")) {
         return response({ content: [pendingCorrection], page: 0, size: 25, totalElements: 1, totalPages: 1 });
+      }
+      if (url.includes("status=APPROVED")) {
+        return response({ content: [approvedCorrection], page: 0, size: 25, totalElements: 1, totalPages: 1 });
       }
       if (url.endsWith("/api/v1/admin/attendance-corrections/correction-1/approve")) {
         expect(init?.method).toBe("POST");
