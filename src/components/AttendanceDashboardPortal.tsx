@@ -20,15 +20,29 @@ function businessToday(): string {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+function parseBusinessDate(value: string): [number, number, number] {
+  const [yearText, monthText, dayText] = value.split("-");
+  if (!yearText || !monthText || !dayText) {
+    throw new Error("Invalid business date.");
+  }
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
+    throw new Error("Invalid business date.");
+  }
+  return [year, month, day];
+}
+
 function addBusinessDays(value: string, amount: number): string {
-  const [year, month, day] = value.split("-").map(Number);
+  const [year, month, day] = parseBusinessDate(value);
   const date = new Date(Date.UTC(year, month - 1, day));
   date.setUTCDate(date.getUTCDate() + amount);
   return date.toISOString().slice(0, 10);
 }
 
 function formatDate(value: string): string {
-  const [year, month, day] = value.split("-").map(Number);
+  const [year, month, day] = parseBusinessDate(value);
   return new Intl.DateTimeFormat("en-KE", {
     dateStyle: "medium",
     timeZone: "Africa/Nairobi",
