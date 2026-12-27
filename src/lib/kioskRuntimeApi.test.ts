@@ -8,7 +8,7 @@ import {
 
 const credentials: KioskRuntimeCredentials = {
   deviceId: "LOBBY-01",
-  credentialId: "credential-123",
+  credentialId: "8e5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
   secret: "synthetic-secret",
 };
 
@@ -40,13 +40,23 @@ describe("authenticated kiosk runtime API", () => {
     expect(url).toBe("/api/v1/kiosk/session");
     expect(options.method).toBeUndefined();
     expect(headers.get("X-Kiosk-Device-ID")).toBe("LOBBY-01");
-    expect(headers.get("X-Kiosk-Credential-ID")).toBe("credential-123");
+    expect(headers.get("X-Kiosk-Credential-ID")).toBe(credentials.credentialId);
     expect(headers.get("X-Kiosk-Secret")).toBe("synthetic-secret");
     expect(headers.get("X-Kiosk-Timestamp")).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(headers.get("X-Kiosk-Nonce")).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );
     expect(headers.has("Authorization")).toBe(false);
+  });
+
+  it("rejects a malformed credential ID before making a request", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      verifyKioskSession({ ...credentials, credentialId: "credential-123" }),
+    ).rejects.toThrow("Kiosk credential ID must be a valid UUID.");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("fails closed when the backend confirms a different device", async () => {
