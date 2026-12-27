@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminPortal } from "./AdminPortal";
+import type { Employee } from "../lib/adminApi";
 
 const department = {
   id: "department-1",
@@ -11,7 +12,7 @@ const department = {
   updatedAt: "2026-12-01T08:00:00Z",
 };
 
-const employee = {
+const employee: Employee = {
   id: "employee-1",
   employeeNumber: "EMP-001",
   firstName: "Robin",
@@ -23,7 +24,7 @@ const employee = {
   userAccountId: null,
   hireDate: "2026-12-01",
   active: true,
-  employmentStatus: "ACTIVE" as const,
+  employmentStatus: "ACTIVE",
   deactivatedAt: null,
   createdAt: "2026-12-01T08:00:00Z",
   updatedAt: "2026-12-01T08:00:00Z",
@@ -51,6 +52,146 @@ describe("HR administration access and employee workflows", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("updates, deactivates and reactivates an employee through the HR API", async () => {
+    let employees = [employee];
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/auth/login")) return authorizedLogin();
+        if (url.startsWith("/api/v1/departments?")) return Response.json(page([department]));
+        if (url.startsWith("/api/v1/employees?")) return Response.json(page(employees));
+        if (url === "/api/v1/employees/employee-1" && init?.method === "PUT") {
+          const body = JSON.parse(String(init.body)) as { firstName: string };
+          employees = [{ ...employees[0]!, firstName: body.firstName }];
+          return Response.json(employees[0]);
+        }
+        if (url.endsWith("/api/v1/employees/employee-1/deactivate")) {
+          employees = [{ ...employees[0]!, active: false, employmentStatus: "INACTIVE" }];
+          return new Response(null, { status: 204 });
+        }
+        if (url.endsWith("/api/v1/employees/employee-1/reactivate")) {
+          employees = [{ ...employees[0]!, active: true, employmentStatus: "ACTIVE" }];
+          return new Response(null, { status: 204 });
+        }
+        return Response.json({ detail: "Unexpected test request." }, { status: 500 });
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<AdminPortal />);
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hr-manager" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Robin Mwaniki")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Robert" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save employee" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Employee updated.");
+    expect(await screen.findByText("Robert Mwaniki")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Employee deactivated.");
+    fireEvent.click(await screen.findByRole("button", { name: "Reactivate" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Employee reactivated.");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/employees/employee-1",
+      expect.objectContaining({ method: "PUT" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/employees/employee-1/deactivate",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/employees/employee-1/reactivate",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("creates, edits, deactivates and reactivates departments", async () => {
+    let departments = [department];
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/auth/login")) return authorizedLogin();
+        if (url.startsWith("/api/v1/departments?")) return Response.json(page(departments));
+        if (url.startsWith("/api/v1/employees?")) return Response.json(page([employee]));
+        if (url === "/api/v1/departments" && init?.method === "POST") {
+          const body = JSON.parse(String(init.body)) as { code: string; name: string };
+          departments = [
+            ...departments,
+            { ...department, id: "department-2", code: body.code, name: body.name },
+          ];
+          return Response.json(departments[1]!, { status: 201 });
+        }
+        if (url === "/api/v1/departments/department-2" && init?.method === "PUT") {
+          const body = JSON.parse(String(init.body)) as { code: string; name: string };
+          departments = departments.map((item) =>
+            item.id === "department-2" ? { ...item, ...body } : item,
+          );
+          return Response.json(departments[1]!);
+        }
+        if (url.endsWith("/api/v1/departments/department-2/deactivate")) {
+          departments = departments.map((item) =>
+            item.id === "department-2" ? { ...item, active: false } : item,
+          );
+          return new Response(null, { status: 204 });
+        }
+        if (url.endsWith("/api/v1/departments/department-2/reactivate")) {
+          departments = departments.map((item) =>
+            item.id === "department-2" ? { ...item, active: true } : item,
+          );
+          return new Response(null, { status: 204 });
+        }
+        return Response.json({ detail: "Unexpected test request." }, { status: 500 });
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<AdminPortal />);
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hr-manager" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByRole("heading", { name: "HR administration" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Departments" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add department" }));
+    fireEvent.change(screen.getByLabelText("Department code"), { target: { value: "FIN" } });
+    fireEvent.change(screen.getByLabelText("Department name"), { target: { value: "Finance" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save department" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Department created.");
+    expect(await screen.findByText("Finance")).toBeInTheDocument();
+
+    const financeRow = screen.getByText("Finance").closest("tr");
+    expect(financeRow).not.toBeNull();
+    fireEvent.click(within(financeRow as HTMLElement).getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Department name"), {
+      target: { value: "Finance and Operations" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save department" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Department updated.");
+    expect(await screen.findByText("Finance and Operations")).toBeInTheDocument();
+
+    const updatedFinanceRow = screen.getByText("Finance and Operations").closest("tr");
+    expect(updatedFinanceRow).not.toBeNull();
+    fireEvent.click(within(updatedFinanceRow as HTMLElement).getByRole("button", { name: "Deactivate" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Department deactivated.");
+    const inactiveFinanceRow = screen.getByText("Finance and Operations").closest("tr");
+    expect(inactiveFinanceRow).not.toBeNull();
+    fireEvent.click(within(inactiveFinanceRow as HTMLElement).getByRole("button", { name: "Reactivate" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Department reactivated.");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/departments",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/departments/department-2",
+      expect.objectContaining({ method: "PUT" }),
+    );
   });
 
   it("requires an authenticated HR or Super Admin account", () => {
@@ -136,7 +277,11 @@ describe("HR administration access and employee workflows", () => {
     expect(await screen.findByRole("heading", { name: "HR administration" })).toBeInTheDocument();
     expect(await screen.findByText("Robin Mwaniki")).toBeInTheDocument();
 
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-26T22:30:00.000Z"));
     fireEvent.click(screen.getByRole("button", { name: "Add employee" }));
+    expect(screen.getByLabelText("Hire date")).toHaveValue("2026-12-27");
+    vi.useRealTimers();
     fireEvent.change(screen.getByLabelText("Employee number"), { target: { value: "EMP-002" } });
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Amina" } });
     fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Otieno" } });

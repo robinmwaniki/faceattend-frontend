@@ -19,23 +19,28 @@ import {
 type Section = "employees" | "departments";
 
 function localToday(): string {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Nairobi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((value) => value.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
-const emptyEmployee: EmployeeWrite = {
-  employeeNumber: "",
-  firstName: "",
-  lastName: "",
-  workEmail: "",
-  phone: "",
-  departmentId: "",
-  userAccountId: null,
-  hireDate: localToday(),
-};
+function newEmployeeDraft(): EmployeeWrite {
+  return {
+    employeeNumber: "",
+    firstName: "",
+    lastName: "",
+    workEmail: "",
+    phone: "",
+    departmentId: "",
+    userAccountId: null,
+    hireDate: localToday(),
+  };
+}
 
 export function AdminPortal() {
   const [session, setSession] = useState<AuthResponse | null>(null);
@@ -338,7 +343,7 @@ export function AdminPortal() {
               <p className="admin-eyebrow">WORKFORCE DIRECTORY</p>
               <h2 id="employees-title">Employees</h2>
             </div>
-            <button type="button" onClick={() => { setEmployeeDraft({ ...emptyEmployee }); setEditingEmployeeId(undefined); }}>
+            <button type="button" onClick={() => { setEmployeeDraft(newEmployeeDraft()); setEditingEmployeeId(undefined); }}>
               Add employee
             </button>
           </div>
