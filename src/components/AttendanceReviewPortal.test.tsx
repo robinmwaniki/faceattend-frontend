@@ -173,11 +173,11 @@ describe("AttendanceReviewPortal", () => {
 
   it("filters correction requests on the current page and honors a cancelled rejection confirmation", async () => {
     const second = { ...pendingCorrection, correctionId: "correction-2", employeeReference: "employee-2", reason: "Other reason" };
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith("/api/v1/auth/login")) return response(hrAccount);
       if (url.startsWith("/api/v1/admin/attendance-sessions?")) return response(sessionPage);
-      if (url.includes("/api/v1/admin/attendance-corrections?status=PENDING")) {
+      if (url.includes("status=PENDING")) {
         return response({ content: [pendingCorrection, second], page: 0, size: 25, totalElements: 2, totalPages: 1 });
       }
       return response({ content: [], page: 0, size: 25, totalElements: 0, totalPages: 0 });
