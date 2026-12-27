@@ -9,6 +9,15 @@ The frontend camera component is a permission and preview boundary only. It is n
 - Never enable camera access on the employee self-service route or an unregistered/personal device.
 - If kiosk authentication, registration, or status cannot be verified, keep the kiosk unavailable and use the approved manual attendance fallback.
 
+## Authenticated runtime client
+
+- `src/lib/kioskRuntimeApi.ts` implements the backend's existing `GET /api/v1/kiosk/session` and `POST /api/v1/kiosk/heartbeat` contracts.
+- Each request sends the registered device ID, credential ID, one-time provisioned secret, a fresh UTC timestamp, and a fresh UUID nonce in the kiosk authentication headers. The backend rejects inactive/revoked devices and replayed nonces.
+- The session response's device ID is compared with the configured device ID; a mismatch fails closed.
+- The client accepts credentials as an in-memory argument. It does not read from or write to localStorage, sessionStorage, cookies, URL parameters, or source-controlled environment values.
+- A secure device-provisioning mechanism and runtime credential injection are still required. Do not ask operators to paste long-lived secrets into a general-purpose browser form, and do not ship secrets in the frontend bundle.
+- The runtime client is not yet wired into the default kiosk route. The route remains in setup/unavailable state; this PR does not enable camera access.
+
 ## Lifecycle and failure behavior
 
 - Request video only; never request microphone access.
@@ -20,4 +29,4 @@ The frontend camera component is a permission and preview boundary only. It is n
 
 ## Remaining integration gates
 
-The kiosk runtime still needs an authenticated active-device status flow before this component can be mounted in the production attendance path. Camera preview is not proof of employee identity, liveness, or attendance. Recognition remains disabled until model licensing, privacy/security review, and evaluation approval are complete. Physical kiosk camera, browser permission, reconnect, and operator usability checks must be recorded separately.
+The approved secure device-provisioning and credential-injection design, authenticated runtime wiring, and physical kiosk testing are still required before mounting the camera component in the production attendance path. Camera preview is not proof of employee identity, liveness, or attendance. Recognition remains disabled until model licensing, privacy/security review, and evaluation approval are complete. Physical kiosk camera, browser permission, reconnect, and operator usability checks must be recorded separately.
