@@ -50,11 +50,28 @@ describe("CameraCapturePanel", () => {
     Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
     render(<CameraCapturePanel />);
     fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
-    await screen.findByRole("status").then((status) => waitFor(() => expect(status).toHaveTextContent("Preview active")));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Preview active"));
     fireEvent.click(screen.getByRole("button", { name: "Stop camera" }));
     expect(track.stop).toHaveBeenCalledOnce();
     expect(screen.getByRole("status")).toHaveTextContent("Not started");
     expect(screen.getByText(/No image was captured or uploaded/i)).toBeInTheDocument();
+  });
+
+  it("stops the preview and reports disconnection when the video track ends", async () => {
+    const { stream, track } = makeStream();
+    let ended: (() => void) | undefined;
+    track.addEventListener.mockImplementation((_event: string, listener: EventListenerOrEventListenerObject) => {
+      ended = typeof listener === "function" ? listener as () => void : () => listener.handleEvent(new Event("ended"));
+    });
+    const getUserMedia = vi.fn().mockResolvedValue(stream);
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+    render(<CameraCapturePanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Preview active"));
+    ended?.();
+    expect(await screen.findByRole("status")).toHaveTextContent("Unavailable");
+    expect(track.stop).toHaveBeenCalledOnce();
+    expect(screen.getByText(/camera disconnected/i)).toBeInTheDocument();
   });
 
   it("stops media tracks when the component unmounts", async () => {
