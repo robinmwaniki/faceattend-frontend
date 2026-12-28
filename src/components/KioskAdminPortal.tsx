@@ -346,7 +346,7 @@ export function KioskAdminPortal() {
 
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Device</th><th>Location</th><th>Status</th><th>Last seen</th><th>Software</th><th>Actions</th></tr></thead>
+            <thead><tr><th scope="col">Device</th><th scope="col">Location</th><th scope="col">Status</th><th scope="col">Last seen</th><th scope="col">Software</th><th scope="col">Actions</th></tr></thead>
             <tbody>
               {kiosks.map((kiosk) => (
                 <tr key={kiosk.id}>

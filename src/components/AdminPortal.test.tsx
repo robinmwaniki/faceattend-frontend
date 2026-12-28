@@ -390,4 +390,33 @@ describe("HR administration access and employee workflows", () => {
       });
     });
   });
+  it("exposes employee and department table headers as column headers", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/login")) return authorizedLogin();
+      if (url.startsWith("/api/v1/departments?")) return Response.json(page([department]));
+      if (url.startsWith("/api/v1/employees?")) return Response.json(page([employee]));
+      return Response.json({ detail: "Unexpected test request." }, { status: 500 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<AdminPortal />);
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "hr-manager" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await screen.findByText("Robin Mwaniki");
+    const employeeHeaders = screen.getAllByRole("columnheader");
+    expect(employeeHeaders.map((header) => header.getAttribute("scope"))).toEqual(
+      ["col", "col", "col", "col", "col"],
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Departments" }));
+    await screen.findByRole("heading", { name: "Departments" });
+    const departmentHeaders = screen.getAllByRole("columnheader");
+    expect(departmentHeaders.map((header) => header.getAttribute("scope"))).toEqual(
+      ["col", "col", "col", "col"],
+    );
+  });
+
 });
