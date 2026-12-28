@@ -61,3 +61,25 @@ The UI is not an authorization boundary. The backend must independently authenti
 
 ## Development
 `develop` is the integration branch; `main` is the release branch. Feature branches reference GitHub issues and target `develop`.
+
+## Windows Electron enrollment
+
+The Electron main process redeems the backend's five-minute, single-use kiosk
+authorization over HTTPS and stores the returned kiosk credential through
+Windows DPAPI-backed Electron `safeStorage`. The renderer can submit the
+one-time authorization through a narrow preload method, but it receives only
+non-secret enrollment metadata; the long-lived credential never crosses IPC.
+The main process rejects untrusted renderer frames and redirects.
+
+Set `FACEATTEND_API_BASE_URL` to the backend origin when launching the desktop
+runtime. Packaged builds require an HTTPS origin with no path, query or fragment.
+HTTP is permitted only for loopback development builds. Do not put credentials
+or enrollment authorizations in environment variables, command-line arguments,
+logs, source files or browser storage.
+
+Enrollment leaves the kiosk in `pending_activation`. A Super Admin must
+separately activate the registered kiosk. This implementation does not yet
+authenticate kiosk sessions, send heartbeats, enable camera permissions or
+submit attendance. If the backend issues a credential but protected local
+persistence fails, keep the device offline and request secure reprovisioning;
+the one-time response cannot be fetched again.
