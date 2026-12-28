@@ -48,12 +48,12 @@ describe("WindowsKioskCredentialStore", () => {
   it("does not persist credentials when protected storage is unavailable", async () => {
     const store = new WindowsKioskCredentialStore({
       safeStorage: { ...fakeSafeStorage(), isEncryptionAvailable: () => false },
-      filePath,
+      filePath: path.join(directory, "unavailable", "credential.json"),
       platform: "win32",
     });
 
     await assert.rejects(store.save(credentials), /protected credential storage is unavailable/i);
-    await assert.rejects(fs.access(filePath));
+    await assert.rejects(fs.access(path.join(directory, "unavailable", "credential.json")));
   });
 
   it("refuses to persist kiosk credentials on non-Windows platforms", async () => {
