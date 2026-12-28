@@ -59,6 +59,12 @@ describe("Windows kiosk renderer bridge contract", () => {
   it("returns the installed desktop bridge without exposing additional APIs", () => {
     const bridge: FaceAttendKioskBridge = {
       getStatus: vi.fn().mockResolvedValue(validSnapshot),
+      enroll: vi.fn().mockResolvedValue({
+        state: "pending_activation",
+        kioskId: "8e5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+        deviceId: "LOBBY-01",
+        credentialId: "3f5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+      }),
       onStatusChange: vi.fn().mockReturnValue(() => undefined),
     };
     window.faceAttendKiosk = bridge;
