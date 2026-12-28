@@ -84,7 +84,7 @@ function createWindow() {
     if (!isTrustedRendererUrl(url)) event.preventDefault();
   });
   mainWindow.webContents.on("will-redirect", (event, url) => {
-    if (!isAllowed(url)) event.preventDefault();
+    if (!isTrustedRendererUrl(url)) event.preventDefault();
   });
 
   mainWindow.once("ready-to-show", () => mainWindow.show());
