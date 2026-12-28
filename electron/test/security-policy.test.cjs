@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
+const path = require("node:path");
 const {
   CONTENT_SECURITY_POLICY,
   SECURE_WEB_PREFERENCES,
@@ -12,6 +13,7 @@ describe("Electron renderer security policy", () => {
     assert.equal(SECURE_WEB_PREFERENCES.sandbox, true);
     assert.equal(SECURE_WEB_PREFERENCES.nodeIntegration, false);
     assert.equal(SECURE_WEB_PREFERENCES.webSecurity, true);
+    assert.equal(SECURE_WEB_PREFERENCES.webviewTag, false);
   });
 
   it("blocks object embedding, remote scripts, and framing in CSP", () => {
@@ -21,35 +23,42 @@ describe("Electron renderer security policy", () => {
     assert.match(CONTENT_SECURITY_POLICY, /connect-src 'self'/);
   });
 
-  it("allows only the packaged local application in production", () => {
+  it("allows only the exact packaged application entry point", () => {
+    const packagedFilePath = path.join("C:", "Program Files", "FaceAttend", "dist", "index.html");
+    const allowedUrl = "file:///C:/Program%20Files/FaceAttend/dist/index.html";
     assert.equal(
-      isAllowedRendererUrl("file:///C:/Program%20Files/FaceAttend/dist/index.html", {
-        isPackaged: true,
-      }),
+      isAllowedRendererUrl(allowedUrl, { isPackaged: true, packagedFilePath }),
       true,
     );
     assert.equal(
-      isAllowedRendererUrl("https://attacker.example/index.html", { isPackaged: true }),
+      isAllowedRendererUrl("file:///C:/other/dist/index.html", {
+        isPackaged: true,
+        packagedFilePath,
+      }),
+      false,
+    );
+    assert.equal(
+      isAllowedRendererUrl("https://attacker.example/index.html", {
+        isPackaged: true,
+        packagedFilePath,
+      }),
       false,
     );
   });
 
-  it("allows only the explicit loopback Vite origin during development", () => {
+  it("allows only the exact loopback Vite origin during development", () => {
     assert.equal(
       isAllowedRendererUrl("http://127.0.0.1:5173/", { isPackaged: false }),
       true,
     );
-    assert.equal(
-      isAllowedRendererUrl("http://localhost:5173/", { isPackaged: false }),
-      false,
-    );
-    assert.equal(
-      isAllowedRendererUrl("http://127.0.0.1:5174/", { isPackaged: false }),
-      false,
-    );
-    assert.equal(
-      isAllowedRendererUrl("https://attacker.example/", { isPackaged: false }),
-      false,
-    );
+    for (const url of [
+      "http://localhost:5173/",
+      "http://127.0.0.1:5174/",
+      "http://127.0.0.1:5173/other",
+      "http://user@127.0.0.1:5173/",
+      "https://attacker.example/",
+    ]) {
+      assert.equal(isAllowedRendererUrl(url, { isPackaged: false }), false, url);
+    }
   });
 });
