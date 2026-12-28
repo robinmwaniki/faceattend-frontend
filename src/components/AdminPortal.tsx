@@ -404,7 +404,7 @@ export function AdminPortal() {
           )}
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>Employee</th><th>Department</th><th>Status</th><th>Work email</th><th>Actions</th></tr></thead>
+              <thead><tr><th scope="col">Employee</th><th scope="col">Department</th><th scope="col">Status</th><th scope="col">Work email</th><th scope="col">Actions</th></tr></thead>
               <tbody>
                 {filteredEmployees.map((employee) => (
                   <tr key={employee.id}>
@@ -453,7 +453,7 @@ export function AdminPortal() {
           )}
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>Code</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th scope="col">Code</th><th scope="col">Department</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
               <tbody>
                 {(departmentPage?.content ?? []).map((department) => (
                   <tr key={department.id}>
