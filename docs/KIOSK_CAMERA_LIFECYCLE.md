@@ -39,3 +39,8 @@ Do not implement a browser form that accepts a long-lived kiosk secret as a subs
 ## Remaining integration gates
 
 The approved secure device-provisioning and credential-injection design, authenticated runtime wiring, and physical kiosk testing are still required before mounting the camera component in the production attendance path. Camera preview is not proof of employee identity, liveness, or attendance. Recognition remains disabled until model licensing, privacy/security review, and evaluation approval are complete. Physical kiosk camera, browser permission, reconnect, and operator usability checks must be recorded separately.
+
+
+## Browser network state
+
+The public kiosk landing screen reports browser-level online/offline events through `KioskConnectivityStatus`. This is a usability signal only: `navigator.onLine` does not prove that the FaceAttend API is reachable, that a kiosk is registered, or that its device credential is valid. The kiosk remains in setup/unavailable state regardless of the browser network indicator. Offline status explicitly directs employees to reconnect and wait for verification or use the approved manual fallback. The component removes its event listeners on unmount and has regression tests for initial state, transitions, and cleanup.
