@@ -4,9 +4,11 @@ Kiosk credentials are managed only by the Super Admin kiosk administration workf
 
 ## Current state
 
-The backend supports one-time credential issuance and stores only a SHA-256 digest. The current administrator web workflow displays the raw secret once. That existing flow is not yet a secure desktop enrollment channel. Do not copy the raw secret into the kiosk React renderer, browser storage, command-line arguments, environment variables, tickets, email, chat, screenshots, or logs.
+The browser kiosk administration portal no longer exposes credential issue or rotation actions. It can list credential metadata and revoke an existing credential, but it never receives or displays a raw kiosk secret. The backend now has a draft implementation of a five-minute, single-use enrollment authorization flow in [backend PR #176](https://github.com/robinmwaniki/faceattend-backend/pull/176). It binds authorization to one pending kiosk and device ID, stores only the authorization digest, and returns the new kiosk credential only from the redemption response intended for the Electron main process.
 
-**Production kiosk provisioning remains blocked** until a backend-supported, short-lived, single-use enrollment authorization flow has been designed, implemented, tested, and security-reviewed. The flow must authenticate the operator, bind authorization to a pending registered device, deliver the credential directly to the Electron main process over an authenticated encrypted channel, and create auditable enrollment events. No enrollment endpoint is assumed to exist today.
+The legacy backend administrator issue/rotate endpoints still exist and return raw secrets. They are not used by this portal and must be removed or replaced before the enrollment security boundary is production-approved. Do not call them from a browser or copy raw credentials into the kiosk React renderer, browser storage, command-line arguments, environment variables, tickets, email, chat, screenshots, or logs.
+
+**Production kiosk provisioning remains blocked** until backend PR #176 passes required CI and security review, legacy secret-returning endpoints are removed/replaced, and the Electron main/preload redemption client securely persists the credential using Windows DPAPI-backed `safeStorage`.
 
 ## Approved desktop credential boundary
 

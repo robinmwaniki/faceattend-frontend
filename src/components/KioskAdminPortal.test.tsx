@@ -20,13 +20,13 @@ const admin = {
 describe("kiosk fleet administration", () => {
   beforeEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-  it("issues, lists, rotates and revokes credentials while showing each secret only once", async () => {
-    let credentials: Array<{
-      credentialId: string;
-      issuedAt: string;
-      revokedAt: string | null;
-      active: boolean;
-    }> = [];
+  it("lists and revokes credential metadata without issuing or displaying browser secrets", async () => {
+    let credentials: Array<{ credentialId: string; issuedAt: string; revokedAt: string | null; active: boolean }> = [{
+      credentialId: "credential-001",
+      issuedAt: "2026-12-27T07:00:00Z",
+      revokedAt: null,
+      active: true,
+    }];
     const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith("/api/v1/auth/login")) return response(admin);
@@ -36,36 +36,8 @@ describe("kiosk fleet administration", () => {
       if (url === "/api/v1/admin/kiosks/kiosk-001/credentials" && !init?.method) {
         return response(credentials);
       }
-      if (url === "/api/v1/admin/kiosks/kiosk-001/credentials" && init?.method === "POST") {
-        credentials = [{
-          credentialId: "credential-001",
-          issuedAt: "2026-12-27T07:00:00Z",
-          revokedAt: null,
-          active: true,
-        }];
-        return response({
-          credentialId: "credential-001",
-          secret: "first-secret-once",
-          issuedAt: "2026-12-27T07:00:00Z",
-        });
-      }
-      if (url.endsWith("/credentials/credential-001/rotate")) {
-        credentials = [
-          { credentialId: "credential-002", issuedAt: "2026-12-27T08:00:00Z", revokedAt: null, active: true },
-          { credentialId: "credential-001", issuedAt: "2026-12-27T07:00:00Z", revokedAt: "2026-12-27T08:00:00Z", active: false },
-        ];
-        return response({
-          credentialId: "credential-002",
-          secret: "rotated-secret-once",
-          issuedAt: "2026-12-27T08:00:00Z",
-        });
-      }
-      if (url.endsWith("/credentials/credential-002/revoke")) {
-        credentials = credentials.map((item) =>
-          item.credentialId === "credential-002"
-            ? { ...item, active: false, revokedAt: "2026-12-27T09:00:00Z" }
-            : item,
-        );
+      if (url.endsWith("/credentials/credential-001/revoke")) {
+        credentials = [{ credentialId: "credential-001", issuedAt: "2026-12-27T07:00:00Z", active: false, revokedAt: "2026-12-27T09:00:00Z" }];
         return new Response(null, { status: 204 });
       }
       return response({ detail: "Unexpected test request." });
@@ -82,34 +54,22 @@ describe("kiosk fleet administration", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Manage credentials for Main lobby" }));
     expect(await screen.findByRole("heading", { name: "Credentials for Main lobby" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Issue credential" }));
-    expect(await screen.findByText("first-secret-once")).toBeInTheDocument();
-    expect(screen.getByText("Copy this secret now.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Hide secret" }));
-    expect(screen.queryByText("first-secret-once")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    fireEvent.click(screen.getByRole("button", { name: "Manage credentials for Main lobby" }));
-    expect(await screen.findByRole("heading", { name: "Credentials for Main lobby" })).toBeInTheDocument();
-    expect(screen.queryByText("first-secret-once")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Rotate" }));
-    expect(await screen.findByText("rotated-secret-once")).toBeInTheDocument();
-    expect(screen.queryByText("first-secret-once")).not.toBeInTheDocument();
+    expect(screen.getByText(/Browser-based credential issuance and rotation are disabled/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Issue credential" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Rotate" })).not.toBeInTheDocument();
     expect(screen.getByText("credential-001")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Revoke credential" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Credential revoked.");
-    expect(screen.queryByText("rotated-secret-once")).not.toBeInTheDocument();
-
-    expect(confirmMock).toHaveBeenCalledTimes(3);
+    expect(confirmMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/v1/admin/kiosks/kiosk-001/credentials/credential-001/rotate",
+      "/api/v1/admin/kiosks/kiosk-001/credentials/credential-001/revoke",
       expect.objectContaining({ method: "POST" }),
     );
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/v1/admin/kiosks/kiosk-001/credentials/credential-002/revoke",
-      expect.objectContaining({ method: "POST" }),
-    );
+    expect(fetchMock.mock.calls.some(([url, options]) =>
+      String(url).endsWith("/credentials") && (options as RequestInit | undefined)?.method === "POST",
+    )).toBe(false);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/rotate"))).toBe(false);
   });
 
   it("rejects authenticated users without the Super Admin role", async () => {
