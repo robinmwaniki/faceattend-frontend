@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const {
   CONTENT_SECURITY_POLICY,
   SECURE_WEB_PREFERENCES,
@@ -24,14 +25,14 @@ describe("Electron renderer security policy", () => {
   });
 
   it("allows only the exact packaged application entry point", () => {
-    const packagedFilePath = path.join("C:", "Program Files", "FaceAttend", "dist", "index.html");
-    const allowedUrl = "file:///C:/Program%20Files/FaceAttend/dist/index.html";
+    const packagedFilePath = path.resolve("FaceAttend", "dist", "index.html");
+    const allowedUrl = pathToFileURL(packagedFilePath).href;
     assert.equal(
       isAllowedRendererUrl(allowedUrl, { isPackaged: true, packagedFilePath }),
       true,
     );
     assert.equal(
-      isAllowedRendererUrl("file:///C:/other/dist/index.html", {
+      isAllowedRendererUrl(pathToFileURL(path.resolve("Other", "dist", "index.html")).href, {
         isPackaged: true,
         packagedFilePath,
       }),
