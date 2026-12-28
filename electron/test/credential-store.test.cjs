@@ -14,8 +14,8 @@ const credentials = Object.freeze({
 function fakeSafeStorage() {
   return {
     isEncryptionAvailable: () => true,
-    encryptString: (value) => Buffer.from(value, "base64"),
-    decryptString: (value) => value.toString("base64"),
+    encryptString: (value) => Buffer.from(value, "utf8"),
+    decryptString: (value) => value.toString("utf8"),
   };
 }
 
