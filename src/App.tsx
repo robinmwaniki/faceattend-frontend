@@ -1,5 +1,6 @@
 import { EmployeeAttendancePortal } from "./components/EmployeeAttendancePortal";
 import { KioskStatusScreen } from "./components/KioskStatusScreen";
+import { KioskConnectivityStatus } from "./components/KioskConnectivityStatus";
 import { AdminPortal } from "./components/AdminPortal";
 import { KioskAdminPortal } from "./components/KioskAdminPortal";
 import { AttendanceReviewPortal } from "./components/AttendanceReviewPortal";
@@ -44,6 +45,7 @@ export default function App() {
         </p>
       </section>
 
+      <KioskConnectivityStatus />
       <KioskStatusScreen state="setup" />
 
       <footer className="footer">
