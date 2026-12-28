@@ -21,7 +21,7 @@ describe("kiosk fleet administration", () => {
   beforeEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it("lists and revokes credential metadata without issuing or displaying browser secrets", async () => {
-    let credentials = [{
+    let credentials: Array<{ credentialId: string; issuedAt: string; revokedAt: string | null; active: boolean }> = [{
       credentialId: "credential-001",
       issuedAt: "2026-12-27T07:00:00Z",
       revokedAt: null,
