@@ -6,9 +6,11 @@ const {
   isAllowedRendererUrl,
 } = require("./security-policy.cjs");
 const { WindowsKioskCredentialStore } = require("./credential-store.cjs");
+const { createKioskEnrollmentService } = require("./enrollment-service.cjs");
 
 const STATUS_CHANNEL = "faceattend:kiosk:status";
 const GET_STATUS_CHANNEL = "faceattend:kiosk:get-status";
+const ENROLL_CHANNEL = "faceattend:kiosk:enroll";
 
 let mainWindow;
 let status = Object.freeze({
@@ -21,6 +23,19 @@ const credentialStore = new WindowsKioskCredentialStore({
   safeStorage,
   filePath: path.join(app.getPath("userData"), "kiosk-credential.dpapi"),
 });
+
+const enrollmentService = createKioskEnrollmentService({
+  credentialStore,
+  apiBaseUrl: process.env.FACEATTEND_API_BASE_URL,
+  isPackaged: app.isPackaged,
+});
+
+function isTrustedRendererUrl(url) {
+  return isAllowedRendererUrl(url, {
+    isPackaged: app.isPackaged,
+    packagedFilePath: path.join(__dirname, "..", "dist", "index.html"),
+  });
+}
 
 function publishStatus(nextStatus) {
   status = Object.freeze({ ...nextStatus });
@@ -65,14 +80,8 @@ function createWindow() {
 
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   const rendererPath = path.join(__dirname, "..", "dist", "index.html");
-  const isAllowed = (url) =>
-    isAllowedRendererUrl(url, {
-      isPackaged: app.isPackaged,
-      packagedFilePath: rendererPath,
-    });
-
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!isAllowed(url)) event.preventDefault();
+    if (!isTrustedRendererUrl(url)) event.preventDefault();
   });
   mainWindow.webContents.on("will-redirect", (event, url) => {
     if (!isAllowed(url)) event.preventDefault();
@@ -85,7 +94,7 @@ function createWindow() {
 
   if (!app.isPackaged && process.env.FACEATTEND_ELECTRON_DEV_URL) {
     const devUrl = process.env.FACEATTEND_ELECTRON_DEV_URL;
-    if (!isAllowed(devUrl)) {
+    if (!isTrustedRendererUrl(devUrl)) {
       throw new Error("Development renderer URL is not allowed.");
     }
     void mainWindow.loadURL(devUrl);
@@ -134,6 +143,30 @@ app.whenReady().then(() => {
 
   installSessionSecurity();
   ipcMain.handle(GET_STATUS_CHANNEL, () => status);
+  ipcMain.handle(ENROLL_CHANNEL, async (event, details) => {
+    if (!event.senderFrame || !isTrustedRendererUrl(event.senderFrame.url)) {
+      throw new Error("Kiosk enrollment is available only to the trusted application window.");
+    }
+    try {
+      const enrolled = await enrollmentService.enroll(details);
+      publishStatus({
+        state: enrolled.state,
+        kioskId: enrolled.kioskId,
+        deviceId: enrolled.deviceId,
+        credentialId: enrolled.credentialId,
+        lastHeartbeatAt: null,
+        softwareVersion: app.getVersion(),
+      });
+      return enrolled;
+    } catch {
+      publishStatus({
+        state: "error",
+        lastHeartbeatAt: null,
+        softwareVersion: app.getVersion(),
+      });
+      throw new Error("Kiosk enrollment could not be completed. If the authorization may have been consumed, request secure reprovisioning.");
+    }
+  });
   createWindow();
 });
 
