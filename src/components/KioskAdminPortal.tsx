@@ -6,11 +6,8 @@ import {
   type KioskStatus,
   type KioskWrite,
   type KioskCredentialMetadata,
-  type KioskCredentialResponse,
   listKiosks,
   listKioskCredentials,
-  issueKioskCredential,
-  rotateKioskCredential,
   revokeKioskCredential,
   loginKioskAdmin,
   logoutKioskAdmin,
@@ -49,7 +46,6 @@ export function KioskAdminPortal() {
   const [notice, setNotice] = useState("");
   const [credentialKioskId, setCredentialKioskId] = useState<string | null>(null);
   const [credentialRows, setCredentialRows] = useState<KioskCredentialMetadata[]>([]);
-  const [provisionedCredential, setProvisionedCredential] = useState<(KioskCredentialResponse & { kioskId: string; kioskName: string }) | null>(null);
 
   const authorized = Boolean(session?.roles.some((role) => allowedRoles.includes(role)));
 
@@ -92,7 +88,6 @@ export function KioskAdminPortal() {
     if (!session) return;
     setCredentialKioskId(kiosk.id);
     setCredentialRows([]);
-    setProvisionedCredential(null);
     setBusy(true);
     setError("");
     try {
@@ -116,54 +111,6 @@ export function KioskAdminPortal() {
     setProvisionedCredential(null);
   }
 
-  async function issueCredential(kiosk: Kiosk) {
-    if (!session || !window.confirm(
-      `Issue a credential for ${kiosk.name}? The secret will be shown once. Store it in protected kiosk storage.`,
-    )) return;
-    setBusy(true);
-    setError("");
-    try {
-      const issued = await issueKioskCredential(session.accessToken, kiosk.id);
-      setProvisionedCredential({ ...issued, kioskId: kiosk.id, kioskName: kiosk.name });
-      await reloadCredentialRows(kiosk.id, session.accessToken);
-      setNotice("Credential issued. Copy the secret now; it cannot be retrieved later.");
-    } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 401) {
-        setSession(null);
-        closeCredentials();
-        setError("Your session has expired. Sign in again.");
-      } else {
-        setError(cause instanceof Error ? cause.message : "Unable to issue kiosk credential.");
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function rotateCredential(kiosk: Kiosk, credential: KioskCredentialMetadata) {
-    if (!session || !window.confirm(
-      `Rotate the credential for ${kiosk.name}? The old credential will be revoked immediately and the new secret is shown once.`,
-    )) return;
-    setBusy(true);
-    setError("");
-    try {
-      const rotated = await rotateKioskCredential(session.accessToken, kiosk.id, credential.credentialId);
-      setProvisionedCredential({ ...rotated, kioskId: kiosk.id, kioskName: kiosk.name });
-      await reloadCredentialRows(kiosk.id, session.accessToken);
-      setNotice("Credential rotated. Copy the new secret now; it cannot be retrieved later.");
-    } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 401) {
-        setSession(null);
-        closeCredentials();
-        setError("Your session has expired. Sign in again.");
-      } else {
-        setError(cause instanceof Error ? cause.message : "Unable to rotate kiosk credential.");
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function revokeCredential(kiosk: Kiosk, credential: KioskCredentialMetadata) {
     if (!session || !window.confirm(
       `Revoke this credential for ${kiosk.name}? The kiosk will no longer authenticate with it.`,
@@ -172,7 +119,6 @@ export function KioskAdminPortal() {
     setError("");
     try {
       await revokeKioskCredential(session.accessToken, kiosk.id, credential.credentialId);
-      setProvisionedCredential(null);
       await reloadCredentialRows(kiosk.id, session.accessToken);
       setNotice("Credential revoked.");
     } catch (cause) {
@@ -441,27 +387,15 @@ export function KioskAdminPortal() {
               <h2 id="credential-manager-title">
                 Credentials for {kiosks.find((item) => item.id === credentialKioskId)?.name ?? "kiosk"}
               </h2>
-              <p>Secret material is shown only immediately after issue or rotation and is never retrievable from this list.</p>
+              <p>Credential values are never issued or displayed in the browser administration portal.</p>
             </div>
             <button type="button" className="admin-button admin-button--secondary" onClick={closeCredentials} disabled={busy}>Close</button>
           </div>
 
-          {provisionedCredential?.kioskId === credentialKioskId && (
-            <div className="admin-alert" role="status">
-              <p><strong>Copy this secret now.</strong> It will not be shown again after you hide it or close this panel.</p>
-              <p><strong>Credential ID:</strong> <code>{provisionedCredential.credentialId}</code></p>
-              <p><strong>Secret:</strong> <code>{provisionedCredential.secret}</code></p>
-              <button type="button" className="admin-button admin-button--secondary" onClick={() => setProvisionedCredential(null)}>Hide secret</button>
-            </div>
-          )}
-
-          {(() => {
-            const selectedKiosk = kiosks.find((item) => item.id === credentialKioskId);
-            const hasActiveCredential = credentialRows.some((item) => item.active);
-            return selectedKiosk && selectedKiosk.status !== "REVOKED" && selectedKiosk.status !== "SUSPENDED" && !hasActiveCredential
-              ? <button type="button" className="admin-button" onClick={() => void issueCredential(selectedKiosk)} disabled={busy}>Issue credential</button>
-              : null;
-          })()}
+          <div className="admin-alert" role="note">
+            Browser-based credential issuance and rotation are disabled. Do not paste kiosk secrets into this portal.
+            Provisioning must be completed by the signed Windows desktop flow, where the Electron main process owns the credential.
+          </div>
 
           <div className="admin-table-wrap">
             <table className="admin-table" aria-label="Kiosk credential history">
@@ -476,9 +410,6 @@ export function KioskAdminPortal() {
                       <td>{credential.active ? "Active" : "Revoked"}</td>
                       <td>{formatDate(credential.revokedAt)}</td>
                       <td className="admin-actions">
-                        {credential.active && selectedKiosk && selectedKiosk.status !== "REVOKED" && selectedKiosk.status !== "SUSPENDED" && (
-                          <button type="button" className="admin-button admin-button--small admin-button--secondary" onClick={() => void rotateCredential(selectedKiosk, credential)} disabled={busy}>Rotate</button>
-                        )}
                         {credential.active && selectedKiosk && (
                           <button type="button" className="admin-button admin-button--small admin-button--danger" onClick={() => void revokeCredential(selectedKiosk, credential)} disabled={busy}>Revoke credential</button>
                         )}
