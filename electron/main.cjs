@@ -151,9 +151,6 @@ app.whenReady().then(() => {
       const enrolled = await enrollmentService.enroll(details);
       publishStatus({
         state: enrolled.state,
-        kioskId: enrolled.kioskId,
-        deviceId: enrolled.deviceId,
-        credentialId: enrolled.credentialId,
         lastHeartbeatAt: null,
         softwareVersion: app.getVersion(),
       });
