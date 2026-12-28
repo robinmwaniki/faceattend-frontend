@@ -64,10 +64,18 @@ function createWindow() {
   });
 
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  const rendererPath = path.join(__dirname, "..", "dist", "index.html");
+  const isAllowed = (url) =>
+    isAllowedRendererUrl(url, {
+      isPackaged: app.isPackaged,
+      packagedFilePath: rendererPath,
+    });
+
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!isAllowedRendererUrl(url, { isPackaged: app.isPackaged })) {
-      event.preventDefault();
-    }
+    if (!isAllowed(url)) event.preventDefault();
+  });
+  mainWindow.webContents.on("will-redirect", (event, url) => {
+    if (!isAllowed(url)) event.preventDefault();
   });
 
   mainWindow.once("ready-to-show", () => mainWindow.show());
@@ -77,12 +85,12 @@ function createWindow() {
 
   if (!app.isPackaged && process.env.FACEATTEND_ELECTRON_DEV_URL) {
     const devUrl = process.env.FACEATTEND_ELECTRON_DEV_URL;
-    if (!isAllowedRendererUrl(devUrl, { isPackaged: false })) {
+    if (!isAllowed(devUrl)) {
       throw new Error("Development renderer URL is not allowed.");
     }
     void mainWindow.loadURL(devUrl);
   } else {
-    void mainWindow.loadFile(path.join(__dirname, "..", "dist", "index.html"));
+    void mainWindow.loadFile(rendererPath);
   }
 }
 
@@ -99,9 +107,12 @@ app.whenReady().then(() => {
       if (!safeStorage.isEncryptionAvailable()) {
         throw new Error("Windows protected credential storage is unavailable.");
       }
-      void credentialStore.load().then((credentials) => {
+      void credentialStore.load().then(() => {
+        // A stored credential is not proof of an active backend session.
+        // Keep the kiosk unavailable until secure enrollment and session
+        // verification are implemented in the main process.
         publishStatus({
-          state: credentials ? "setup" : "setup",
+          state: "setup",
           lastHeartbeatAt: null,
           softwareVersion: app.getVersion(),
         });
