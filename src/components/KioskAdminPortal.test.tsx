@@ -37,7 +37,7 @@ describe("kiosk fleet administration", () => {
         return response(credentials);
       }
       if (url.endsWith("/credentials/credential-001/revoke")) {
-        credentials = [{ ...credentials[0], active: false, revokedAt: "2026-12-27T09:00:00Z" }];
+        credentials = [{ credentialId: "credential-001", issuedAt: "2026-12-27T07:00:00Z", active: false, revokedAt: "2026-12-27T09:00:00Z" }];
         return new Response(null, { status: 204 });
       }
       return response({ detail: "Unexpected test request." });
