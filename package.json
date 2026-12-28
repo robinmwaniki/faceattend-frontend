@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:electron": "node --test electron/test/*.test.cjs"
+    "test:electron": "node --check electron/main.cjs && node --check electron/preload.cjs && node --test electron/test/*.test.cjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
