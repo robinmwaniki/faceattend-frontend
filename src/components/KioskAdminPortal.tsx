@@ -108,7 +108,6 @@ export function KioskAdminPortal() {
   function closeCredentials() {
     setCredentialKioskId(null);
     setCredentialRows([]);
-    setProvisionedCredential(null);
   }
 
   async function revokeCredential(kiosk: Kiosk, credential: KioskCredentialMetadata) {
