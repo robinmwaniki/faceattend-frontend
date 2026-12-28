@@ -5,6 +5,7 @@ import { KioskConnectivityStatus } from "./KioskConnectivityStatus";
 describe("KioskConnectivityStatus", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("explains that browser connectivity does not authenticate a kiosk", () => {
