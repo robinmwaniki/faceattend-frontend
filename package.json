@@ -12,7 +12,8 @@
     "typecheck": "tsc -b --pretty",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:electron": "node --test electron/test/*.test.cjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
