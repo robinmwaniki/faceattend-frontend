@@ -1,3 +1,6 @@
+const path = require("node:path");
+const { fileURLToPath } = require("node:url");
+
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
@@ -11,7 +14,7 @@ const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
 ].join("; ");
 
-function isAllowedRendererUrl(rawUrl, { isPackaged }) {
+function isAllowedRendererUrl(rawUrl, { isPackaged, packagedFilePath }) {
   let parsed;
   try {
     parsed = new URL(rawUrl);
@@ -19,14 +22,27 @@ function isAllowedRendererUrl(rawUrl, { isPackaged }) {
     return false;
   }
 
+  if (parsed.username || parsed.password) return false;
+
   if (isPackaged) {
-    return parsed.protocol === "file:" && parsed.pathname.endsWith("/index.html");
+    if (parsed.protocol !== "file:" || typeof packagedFilePath !== "string") {
+      return false;
+    }
+
+    try {
+      return path.resolve(fileURLToPath(parsed)) === path.resolve(packagedFilePath);
+    } catch {
+      return false;
+    }
   }
 
   return (
     parsed.protocol === "http:" &&
     parsed.hostname === "127.0.0.1" &&
-    parsed.port === "5173"
+    parsed.port === "5173" &&
+    parsed.pathname === "/" &&
+    !parsed.search &&
+    !parsed.hash
   );
 }
 
@@ -36,6 +52,7 @@ const SECURE_WEB_PREFERENCES = Object.freeze({
   sandbox: true,
   webSecurity: true,
   allowRunningInsecureContent: false,
+  webviewTag: false,
 });
 
 module.exports = {
