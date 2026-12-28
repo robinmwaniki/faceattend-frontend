@@ -42,12 +42,6 @@ export interface KioskCredentialMetadata {
   active: boolean;
 }
 
-export interface KioskCredentialResponse {
-  credentialId: string;
-  secret: string;
-  issuedAt: string;
-}
-
 export interface KioskAuthResponse {
   accessToken: string;
   tokenType: string;
@@ -153,29 +147,6 @@ export function listKioskCredentials(
   return request<KioskCredentialMetadata[]>(
     `/api/v1/admin/kiosks/${kioskId}/credentials`,
     token,
-  );
-}
-
-export function issueKioskCredential(
-  token: string,
-  kioskId: string,
-): Promise<KioskCredentialResponse> {
-  return request<KioskCredentialResponse>(
-    `/api/v1/admin/kiosks/${kioskId}/credentials`,
-    token,
-    { method: "POST" },
-  );
-}
-
-export function rotateKioskCredential(
-  token: string,
-  kioskId: string,
-  credentialId: string,
-): Promise<KioskCredentialResponse> {
-  return request<KioskCredentialResponse>(
-    `/api/v1/admin/kiosks/${kioskId}/credentials/${credentialId}/rotate`,
-    token,
-    { method: "POST" },
   );
 }
 
