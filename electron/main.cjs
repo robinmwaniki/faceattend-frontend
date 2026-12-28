@@ -1,0 +1,135 @@
+const path = require("node:path");
+const { app, BrowserWindow, ipcMain, safeStorage, session } = require("electron");
+const {
+  CONTENT_SECURITY_POLICY,
+  SECURE_WEB_PREFERENCES,
+  isAllowedRendererUrl,
+} = require("./security-policy.cjs");
+const { WindowsKioskCredentialStore } = require("./credential-store.cjs");
+
+const STATUS_CHANNEL = "faceattend:kiosk:status";
+const GET_STATUS_CHANNEL = "faceattend:kiosk:get-status";
+
+let mainWindow;
+let status = Object.freeze({
+  state: "setup",
+  lastHeartbeatAt: null,
+  softwareVersion: app.getVersion(),
+});
+
+const credentialStore = new WindowsKioskCredentialStore({
+  safeStorage,
+  filePath: path.join(app.getPath("userData"), "kiosk-credential.dpapi"),
+});
+
+function publishStatus(nextStatus) {
+  status = Object.freeze({ ...nextStatus });
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(STATUS_CHANNEL, status);
+  }
+}
+
+function installSessionSecurity() {
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        "Content-Security-Policy": [CONTENT_SECURITY_POLICY],
+        "X-Content-Type-Options": ["nosniff"],
+        "Referrer-Policy": ["no-referrer"],
+      },
+    });
+  });
+
+  // Camera and microphone permissions remain denied until an independently
+  // reviewed, authenticated kiosk activation flow is implemented.
+  session.defaultSession.setPermissionRequestHandler(
+    (_webContents, _permission, callback) => callback(false),
+  );
+  session.defaultSession.setPermissionCheckHandler(() => false);
+}
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 800,
+    minHeight: 600,
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences: {
+      ...SECURE_WEB_PREFERENCES,
+      preload: path.join(__dirname, "preload.cjs"),
+    },
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  mainWindow.webContents.on("will-navigate", (event, url) => {
+    if (!isAllowedRendererUrl(url, { isPackaged: app.isPackaged })) {
+      event.preventDefault();
+    }
+  });
+
+  mainWindow.once("ready-to-show", () => mainWindow.show());
+  mainWindow.on("closed", () => {
+    mainWindow = undefined;
+  });
+
+  if (!app.isPackaged && process.env.FACEATTEND_ELECTRON_DEV_URL) {
+    const devUrl = process.env.FACEATTEND_ELECTRON_DEV_URL;
+    if (!isAllowedRendererUrl(devUrl, { isPackaged: false })) {
+      throw new Error("Development renderer URL is not allowed.");
+    }
+    void mainWindow.loadURL(devUrl);
+  } else {
+    void mainWindow.loadFile(path.join(__dirname, "..", "dist", "index.html"));
+  }
+}
+
+app.whenReady().then(() => {
+  if (process.platform !== "win32") {
+    publishStatus({
+      state: "error",
+      lastHeartbeatAt: null,
+      softwareVersion: app.getVersion(),
+    });
+  } else {
+    // Fail closed if DPAPI-backed storage is unavailable. No plaintext fallback.
+    try {
+      if (!safeStorage.isEncryptionAvailable()) {
+        throw new Error("Windows protected credential storage is unavailable.");
+      }
+      void credentialStore.load().then((credentials) => {
+        publishStatus({
+          state: credentials ? "setup" : "setup",
+          lastHeartbeatAt: null,
+          softwareVersion: app.getVersion(),
+        });
+      }).catch(() => {
+        publishStatus({
+          state: "error",
+          lastHeartbeatAt: null,
+          softwareVersion: app.getVersion(),
+        });
+      });
+    } catch {
+      publishStatus({
+        state: "error",
+        lastHeartbeatAt: null,
+        softwareVersion: app.getVersion(),
+      });
+    }
+  }
+
+  installSessionSecurity();
+  ipcMain.handle(GET_STATUS_CHANNEL, () => status);
+  createWindow();
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});
+
+app.on("activate", () => {
+  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+});
