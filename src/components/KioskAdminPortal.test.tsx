@@ -130,4 +130,22 @@ describe("kiosk fleet administration", () => {
     await waitFor(() => expect(window.confirm).toHaveBeenCalled());
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/suspend"))).toBe(false);
   });
+  it("exposes kiosk fleet table headers as column headers", async () => {
+    const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith("/api/v1/auth/login")) return response(admin);
+      return response({ content: [kiosk], totalElements: 1, page: 0, size: 25, totalPages: 1 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<KioskAdminPortal />);
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "super-admin" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await screen.findByText("Main lobby");
+    expect(screen.getAllByRole("columnheader").map((header) => header.getAttribute("scope"))).toEqual(
+      ["col", "col", "col", "col", "col", "col"],
+    );
+  });
+
 });
