@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 describe("Electron preload bridge", () => {
-  it("exposes only status retrieval and status subscription", () => {
+  it("exposes only status retrieval and status subscription", async () => {
     const exposed = {};
     const listeners = new Map();
     const ipcRenderer = {
