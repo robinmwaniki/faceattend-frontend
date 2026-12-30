@@ -128,3 +128,58 @@ test("starts one 60-second heartbeat loop and stops it cleanly", () => {
   h.service.stop();
   assert.equal(h.timer, undefined);
 });
+
+
+test("deduplicates overlapping session and heartbeat checks", async () => {
+  let releaseSession;
+  let requestCount = 0;
+  const sessionPending = new Promise((resolve) => {
+    releaseSession = resolve;
+  });
+  const h = harness({
+    fetchImpl: async (url, options) => {
+      requestCount += 1;
+      h.requests.push({ url, options });
+      if (url.endsWith("/session")) return sessionPending;
+      return response({ kioskId, lastSeenAt: "2026-12-30T10:02:00Z" });
+    },
+  });
+
+  const firstCheck = h.service.checkNow();
+  await Promise.resolve();
+  const overlappingCheck = h.service.checkNow();
+  await overlappingCheck;
+  assert.equal(requestCount, 1);
+
+  releaseSession(response({ kioskId, deviceId: credentials.deviceId }));
+  await firstCheck;
+  assert.equal(requestCount, 2);
+  assert.equal(h.statuses.at(-1).state, "authenticated");
+});
+
+test("does not continue the heartbeat flow or publish status after stop during session request", async () => {
+  let releaseSession;
+  let requestStarted;
+  const started = new Promise((resolve) => {
+    requestStarted = resolve;
+  });
+  const sessionPending = new Promise((resolve) => {
+    releaseSession = resolve;
+  });
+  const h = harness({
+    fetchImpl: async (url, options) => {
+      h.requests.push({ url, options });
+      requestStarted();
+      return sessionPending;
+    },
+  });
+
+  const check = h.service.checkNow();
+  await started;
+  h.service.stop();
+  releaseSession(response({ kioskId, deviceId: credentials.deviceId }));
+  await check;
+
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.statuses.length, 0);
+});
