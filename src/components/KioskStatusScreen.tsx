@@ -21,10 +21,28 @@ const statusContent: Record<
       "This kiosk has not yet been registered with the FaceAttend backend. Attendance is unavailable until an administrator completes secure device registration.",
     tone: "warning",
   },
+  pending_activation: {
+    title: "Kiosk awaiting activation",
+    description:
+      "Secure enrollment is complete, but a Super Admin must activate this kiosk before it can be used. Attendance remains unavailable.",
+    tone: "warning",
+  },
+  verified: {
+    title: "Kiosk session verified",
+    description:
+      "This desktop is authenticated with FaceAttend. The attendance workflow is not enabled on this build; use the approved manual attendance process until operator and release acceptance is complete.",
+    tone: "warning",
+  },
   offline: {
     title: "Connection unavailable",
     description:
       "This kiosk cannot reach FaceAttend. Do not retry attendance on a personal device; contact HR and follow the approved manual attendance fallback.",
+    tone: "danger",
+  },
+  suspended: {
+    title: "Kiosk access suspended",
+    description:
+      "The backend has not authorized this kiosk for use. Contact a Super Admin and use the approved manual attendance fallback.",
     tone: "danger",
   },
   maintenance: {
