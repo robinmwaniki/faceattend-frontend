@@ -112,13 +112,13 @@ function KioskLanding() {
 
       <KioskConnectivityStatus />
       <KioskStatusScreen state={displayState} />
+      {enrollmentNotice && <div className="admin-notice" role="status">{enrollmentNotice}</div>}
 
       {desktopBridge && desktopStatus?.state === "setup" && (
         <section className="admin-card" aria-labelledby="desktop-enrollment-title">
           <h2 id="desktop-enrollment-title">Enroll this Windows kiosk</h2>
           <p>Enter the kiosk details and the five-minute one-time authorization issued by a Super Admin. The desktop main process redeems it and stores the long-lived credential in protected Windows storage.</p>
           {enrollmentError && <div className="admin-alert" role="alert">{enrollmentError}</div>}
-          {enrollmentNotice && <div className="admin-notice" role="status">{enrollmentNotice}</div>}
           <form className="admin-form" onSubmit={(event) => void handleEnrollmentSubmit(event)}>
             <label>Kiosk ID<input required autoComplete="off" value={kioskId} onChange={(event) => setKioskId(event.target.value)} /></label>
             <label>Device identifier<input required autoComplete="off" maxLength={100} value={deviceId} onChange={(event) => setDeviceId(event.target.value)} /></label>
