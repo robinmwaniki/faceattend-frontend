@@ -122,7 +122,7 @@ function KioskLanding() {
           <form className="admin-form" onSubmit={(event) => void handleEnrollmentSubmit(event)}>
             <label>Kiosk ID<input required autoComplete="off" value={kioskId} onChange={(event) => setKioskId(event.target.value)} /></label>
             <label>Device identifier<input required autoComplete="off" maxLength={100} value={deviceId} onChange={(event) => setDeviceId(event.target.value)} /></label>
-            <label>One-time authorization<input required autoComplete="off" autoCapitalize="none" spellCheck={false} value={authorization} onChange={(event) => setAuthorization(event.target.value)} /></label>
+            <label>One-time authorization<input type="password" required autoComplete="off" autoCapitalize="none" spellCheck={false} value={authorization} onChange={(event) => setAuthorization(event.target.value)} /></label>
             <button type="submit" disabled={enrollmentBusy || !kioskId.trim() || !deviceId.trim() || !authorization.trim()}>
               {enrollmentBusy ? "Enrolling…" : "Enroll kiosk"}
             </button>
