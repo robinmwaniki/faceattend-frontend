@@ -141,9 +141,10 @@ export function KioskAdminPortal() {
 
   async function issueEnrollmentAuthorization(kiosk: Kiosk) {
     if (!session || kiosk.status !== "PENDING") return;
-    if (enrollmentAuthorization && !window.confirm(
-      "Creating another enrollment authorization will invalidate the currently displayed code. Continue?",
-    )) return;
+    if (enrollmentAuthorization) {
+      setError("Revoke or complete the currently displayed enrollment authorization before creating another code.");
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
