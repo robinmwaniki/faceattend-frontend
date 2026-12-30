@@ -183,3 +183,34 @@ test("does not continue the heartbeat flow or publish status after stop during s
   assert.equal(h.requests.length, 1);
   assert.equal(h.statuses.length, 0);
 });
+
+
+test("does not publish authenticated status when stopped during heartbeat request", async () => {
+  let releaseHeartbeat;
+  let heartbeatStarted;
+  const started = new Promise((resolve) => {
+    heartbeatStarted = resolve;
+  });
+  const heartbeatPending = new Promise((resolve) => {
+    releaseHeartbeat = resolve;
+  });
+  const h = harness({
+    fetchImpl: async (url, options) => {
+      h.requests.push({ url, options });
+      if (url.endsWith("/session")) {
+        return response({ kioskId, deviceId: credentials.deviceId });
+      }
+      heartbeatStarted();
+      return heartbeatPending;
+    },
+  });
+
+  const check = h.service.checkNow();
+  await started;
+  h.service.stop();
+  releaseHeartbeat(response({ kioskId, lastSeenAt: "2026-12-30T10:03:00Z" }));
+  await check;
+
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.statuses.length, 0);
+});
