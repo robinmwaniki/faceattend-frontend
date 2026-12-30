@@ -1,19 +1,24 @@
 # Windows kiosk desktop shell
 
-This directory contains the first hardened Electron shell foundation for the Windows kiosk. It is deliberately not wired to credential enrollment, backend session authentication, heartbeat, camera access, recognition, or attendance submission.
+This directory contains the hardened Electron main/preload foundation for the Windows kiosk. The React renderer never receives the long-lived kiosk credential or authenticated request headers.
 
-## Security model
+## Main-process responsibilities
 
-- Main process owns OS-protected credential storage and will own all kiosk-authenticated backend requests.
-- `credential-store.cjs` uses Electron `safeStorage`; on Windows, Electron uses Windows DPAPI. It refuses to persist on non-Windows platforms or when encryption is unavailable.
-- The encrypted envelope is written under Electron's per-user `userData` directory. Plaintext fallback is prohibited.
-- Preload exposes only `getStatus` and `onStatusChange`; it does not expose raw IPC, filesystem, shell, credentials, generic fetch, or arbitrary channels.
-- Renderer uses context isolation, sandboxing, disabled Node integration, and restrictive navigation/CSP.
-- Camera/microphone permissions are denied in this initial shell. A future implementation must add a narrow permission gate only after secure device enrollment and backend active-session confirmation.
+- `credential-store.cjs` persists the kiosk credential through Electron `safeStorage`; on Windows this uses DPAPI. It refuses non-Windows persistence or unavailable encryption and has no plaintext fallback.
+- `enrollment-service.cjs` redeems the short-lived, single-use backend authorization over HTTPS, checks protected storage before consuming the authorization, and returns only non-secret metadata across IPC.
+- `runtime-service.cjs` loads credentials only in the main process, verifies the active kiosk session, then sends an authenticated heartbeat every 60 seconds. Each request uses a fresh UTC timestamp and nonce, disables redirects/caching, and requires HTTPS for packaged builds.
+- Runtime status sent to the renderer is limited to state, server heartbeat timestamp and software version. Secrets and authentication headers never cross IPC.
+- Network loss produces an offline state; the next scheduled check retries verification. Rejected authentication, mismatched device identity and malformed backend responses fail closed as an error state.
+- Preload exposes only `getStatus`, `enroll` and `onStatusChange`; it does not expose raw IPC, filesystem, shell, credentials, generic fetch or arbitrary channels.
+- Renderer uses context isolation, sandboxing, disabled Node integration, restrictive navigation and CSP.
 
-## Current limitation
+## Explicitly not enabled
 
-The Electron package dependency and signed installer pipeline are not yet enabled. This keeps the current browser deployment and dependency lockfile unchanged while the shell's security primitives and Node-based tests are reviewed. The next packaging step must add a pinned Electron version, update the npm lockfile through a real npm install, configure Windows-only packaging, and validate the resulting installer on a physical Windows device.
+Camera/microphone permissions remain denied. This work does not enable camera capture, image upload, liveness, embedding generation, recognition inference, attendance challenge/event submission or attendance writes. Kiosk activation and operational acceptance remain separate gates.
+
+## Windows acceptance still required
+
+The Electron package dependency and signed installer pipeline are not yet enabled. The Node-based tests validate service behavior with synthetic credentials and mocked HTTP responses; they do not prove Windows DPAPI persistence, signed installer/update behavior, production TLS ingress, gateway rate limiting or deployed backend interoperability. These must be verified on a supported physical Windows device and deployment environment before production use.
 
 ## Development contract
 
