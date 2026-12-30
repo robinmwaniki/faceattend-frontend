@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createKioskRuntimeService } = require("../runtime-service.cjs");
+const { createKioskRuntimeService, resolveApiOrigin } = require("../runtime-service.cjs");
 
 const credentials = {
   deviceId: "LOBBY-01",
@@ -51,6 +51,7 @@ test("verifies the active kiosk then records a heartbeat without exposing creden
   assert.equal(h.statuses.at(-1).state, "authenticated");
   assert.equal(h.statuses.at(-1).lastHeartbeatAt, "2026-12-30T10:00:00Z");
   assert.equal(Object.hasOwn(h.statuses.at(-1), "secret"), false);
+  assert.equal(h.statuses.at(-1).softwareVersion, "1.2.3");
   assert.equal(h.requests.length, 2);
   assert.equal(h.requests[0].url, "https://api.faceattend.example/api/v1/kiosk/session");
   assert.equal(h.requests[1].url, "https://api.faceattend.example/api/v1/kiosk/heartbeat");
@@ -106,6 +107,17 @@ test("reports network loss and can recover on the next scheduled check", async (
   online = true;
   await h.service.checkNow();
   assert.equal(h.statuses.at(-1).state, "authenticated");
+});
+
+test("rejects plaintext API origins for packaged kiosks", () => {
+  assert.throws(
+    () => resolveApiOrigin("http://api.faceattend.example", { isPackaged: true }),
+    /must use HTTPS/,
+  );
+  assert.equal(
+    resolveApiOrigin("http://127.0.0.1:8080/", { isPackaged: false }),
+    "http://127.0.0.1:8080",
+  );
 });
 
 test("starts one 60-second heartbeat loop and stops it cleanly", () => {
