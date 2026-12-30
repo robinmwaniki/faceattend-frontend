@@ -33,6 +33,7 @@ function harness({ fetchImpl, storedCredentials = credentials } = {}) {
     }),
     onStatus: (status) => statuses.push(status),
     randomUUID: () => "00000000-0000-4000-8000-" + String(++uuid).padStart(12, "0"),
+    softwareVersion: "1.2.3",
     setIntervalImpl: (callback, delay) => {
       timer = { callback, delay };
       return timer;
