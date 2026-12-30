@@ -96,7 +96,7 @@ describe("kiosk landing screen", () => {
     }));
     expect(await screen.findByRole("heading", { name: "Kiosk awaiting activation" })).toBeInTheDocument();
     expect(screen.queryByLabelText("One-time authorization")).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Secure enrollment completed");
+    expect(screen.getByText("Secure enrollment completed. A Super Admin must activate this kiosk before it can be used.")).toBeInTheDocument();
   });
 
   it("ignores unexpected data from the desktop bridge instead of rendering it", async () => {
