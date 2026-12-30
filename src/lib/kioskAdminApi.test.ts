@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { listKiosks, saveKiosk, transitionKiosk } from "./kioskAdminApi";
+import { createKioskEnrollmentAuthorization, listKiosks, revokeKioskEnrollmentAuthorization, saveKiosk, transitionKiosk } from "./kioskAdminApi";
 
 describe("kiosk administration API client", () => {
   afterEach(() => {
@@ -62,5 +62,60 @@ describe("kiosk administration API client", () => {
     const transitionCall = fetchMock.mock.calls.at(0);
     expect(transitionCall?.[0]).toBe("/api/v1/kiosks/kiosk-id/suspend");
     expect(transitionCall?.[1]?.method).toBe("POST");
+  });
+
+  it("creates a short-lived one-time authorization without requesting a kiosk credential", async () => {
+    const authorization = {
+      authorizationId: "8e5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+      kioskId: "3f5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+      authorization: "A".repeat(43),
+      expiresAt: "2026-12-30T13:15:00Z",
+    };
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(authorization), {
+      status: 201,
+      headers: { "Content-Type": "application/json" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(createKioskEnrollmentAuthorization("admin-token", authorization.kioskId))
+      .resolves.toEqual(authorization);
+    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`/api/v1/admin/kiosks/${authorization.kioskId}/enrollment-authorizations`);
+    expect(options.method).toBe("POST");
+    expect(options.cache).toBe("no-store");
+    expect(options.credentials).toBe("omit");
+    expect(options.redirect).toBe("error");
+    expect(new Headers(options.headers).get("Authorization")).toBe("Bearer admin-token");
+    expect(options.body).toBeUndefined();
+  });
+
+  it("rejects malformed or mismatched one-time authorization responses", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      authorizationId: "not-a-uuid",
+      kioskId: "different-kiosk",
+      authorization: "short",
+      expiresAt: "not-a-date",
+    }), { status: 201, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(createKioskEnrollmentAuthorization(
+      "admin-token",
+      "3f5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+    )).rejects.toThrow("invalid enrollment authorization");
+  });
+
+  it("revokes an unused one-time authorization through the scoped endpoint", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await revokeKioskEnrollmentAuthorization(
+      "admin-token",
+      "3f5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+      "8e5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+    );
+    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/v1/admin/kiosks/3f5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10/enrollment-authorizations/8e5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10/revoke");
+    expect(options.method).toBe("POST");
+    expect(options.cache).toBe("no-store");
   });
 });
