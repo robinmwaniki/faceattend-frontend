@@ -148,4 +148,55 @@ describe("kiosk fleet administration", () => {
     );
   });
 
+
+  it("issues and revokes a short-lived enrollment authorization for a pending kiosk", async () => {
+    const pendingKiosk = { ...kiosk, status: "PENDING" };
+    const authorization = {
+      authorizationId: "8e5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+      kioskId: "3f5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+      authorization: "A".repeat(43),
+      expiresAt: "2026-12-30T13:15:00Z",
+    };
+    const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/login")) return response(admin);
+      if (url.includes("/enrollment-authorizations/") && url.endsWith("/revoke")) {
+        return new Response(null, { status: 204 });
+      }
+      if (url.endsWith("/enrollment-authorizations")) {
+        return response(authorization);
+      }
+      return response({ content: [pendingKiosk], totalElements: 1, page: 0, size: 25, totalPages: 1 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const confirmMock = vi.fn().mockReturnValue(true);
+    vi.stubGlobal("confirm", confirmMock);
+
+    render(<KioskAdminPortal />);
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "super-admin" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Main lobby")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Create enrollment code" }));
+    expect(await screen.findByRole("heading", { name: "One-time enrollment code" })).toBeInTheDocument();
+    expect(screen.getByText(authorization.authorization)).toBeInTheDocument();
+    expect(screen.getByText(/not the kiosk credential/)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/api/v1/admin/kiosks/${authorization.kioskId}/enrollment-authorizations`,
+      expect.objectContaining({ method: "POST", cache: "no-store" }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Revoke code" }));
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledWith(
+      "Revoke this unused enrollment authorization? The kiosk operator will need a new code.",
+    ));
+    await waitFor(() => expect(screen.queryByText(authorization.authorization)).not.toBeInTheDocument());
+    expect(screen.getByRole("status")).toHaveTextContent("Enrollment authorization revoked.");
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/api/v1/admin/kiosks/${authorization.kioskId}/enrollment-authorizations/${authorization.authorizationId}/revoke`,
+      expect.objectContaining({ method: "POST", cache: "no-store" }),
+    );
+  });
+
 });
