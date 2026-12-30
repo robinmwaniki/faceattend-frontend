@@ -12,6 +12,12 @@ This directory contains the hardened Electron main/preload foundation for the Wi
 - Preload exposes only `getStatus`, `enroll` and `onStatusChange`; it does not expose raw IPC, filesystem, shell, credentials, generic fetch or arbitrary channels.
 - Renderer uses context isolation, sandboxing, disabled Node integration, restrictive navigation and CSP.
 
+## Enrollment configuration
+
+Set `FACEATTEND_API_BASE_URL` to the backend origin when launching the desktop app. Packaged builds require HTTPS. Do not pass one-time authorizations or long-lived credentials through environment variables, command-line arguments, browser storage, logs, or support channels. The one-time authorization must be supplied through the trusted application enrollment flow; the renderer receives only non-secret enrollment metadata.
+
+If the authorization may have been consumed but protected persistence fails, keep the kiosk offline and request secure reprovisioning. The one-time credential response cannot be fetched again.
+
 ## Explicitly not enabled
 
 Camera/microphone permissions remain denied. This work does not enable camera capture, image upload, liveness, embedding generation, recognition inference, attendance challenge/event submission or attendance writes. Kiosk activation and operational acceptance remain separate gates.
