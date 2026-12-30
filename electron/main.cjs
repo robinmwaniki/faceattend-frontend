@@ -7,12 +7,14 @@ const {
 } = require("./security-policy.cjs");
 const { WindowsKioskCredentialStore } = require("./credential-store.cjs");
 const { createKioskEnrollmentService } = require("./enrollment-service.cjs");
+const { createKioskRuntimeService } = require("./runtime-service.cjs");
 
 const STATUS_CHANNEL = "faceattend:kiosk:status";
 const GET_STATUS_CHANNEL = "faceattend:kiosk:get-status";
 const ENROLL_CHANNEL = "faceattend:kiosk:enroll";
 
 let mainWindow;
+let runtimeService;
 let status = Object.freeze({
   state: "setup",
   lastHeartbeatAt: null,
@@ -116,22 +118,14 @@ app.whenReady().then(() => {
       if (!safeStorage.isEncryptionAvailable()) {
         throw new Error("Windows protected credential storage is unavailable.");
       }
-      void credentialStore.load().then(() => {
-        // A stored credential is not proof of an active backend session.
-        // Keep the kiosk unavailable until secure enrollment and session
-        // verification are implemented in the main process.
-        publishStatus({
-          state: "setup",
-          lastHeartbeatAt: null,
-          softwareVersion: app.getVersion(),
-        });
-      }).catch(() => {
-        publishStatus({
-          state: "error",
-          lastHeartbeatAt: null,
-          softwareVersion: app.getVersion(),
-        });
+      runtimeService = createKioskRuntimeService({
+        credentialStore,
+        apiBaseUrl: process.env.FACEATTEND_API_BASE_URL,
+        isPackaged: app.isPackaged,
+        softwareVersion: app.getVersion(),
+        onStatus: publishStatus,
       });
+      runtimeService.start();
     } catch {
       publishStatus({
         state: "error",
@@ -165,6 +159,10 @@ app.whenReady().then(() => {
     }
   });
   createWindow();
+});
+
+app.on("before-quit", () => {
+  runtimeService?.stop();
 });
 
 app.on("window-all-closed", () => {
