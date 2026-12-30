@@ -6,8 +6,11 @@ import {
   type KioskStatus,
   type KioskWrite,
   type KioskCredentialMetadata,
+  type KioskEnrollmentAuthorization,
   listKiosks,
   listKioskCredentials,
+  createKioskEnrollmentAuthorization,
+  revokeKioskEnrollmentAuthorization,
   revokeKioskCredential,
   loginKioskAdmin,
   logoutKioskAdmin,
@@ -46,6 +49,7 @@ export function KioskAdminPortal() {
   const [notice, setNotice] = useState("");
   const [credentialKioskId, setCredentialKioskId] = useState<string | null>(null);
   const [credentialRows, setCredentialRows] = useState<KioskCredentialMetadata[]>([]);
+  const [enrollmentAuthorization, setEnrollmentAuthorization] = useState<(KioskEnrollmentAuthorization & { kioskName: string; deviceId: string }) | null>(null);
 
   const authorized = Boolean(session?.roles.some((role) => allowedRoles.includes(role)));
 
@@ -63,6 +67,7 @@ export function KioskAdminPortal() {
         setSession(null);
         setKiosks([]);
         closeCredentials();
+        setEnrollmentAuthorization(null);
         setError("Your session has expired. Sign in again.");
       } else {
         setError(cause instanceof Error ? cause.message : "Unable to load kiosks.");
@@ -133,6 +138,60 @@ export function KioskAdminPortal() {
     }
   }
 
+
+  async function issueEnrollmentAuthorization(kiosk: Kiosk) {
+    if (!session || kiosk.status !== "PENDING") return;
+    if (enrollmentAuthorization && !window.confirm(
+      "Creating another enrollment authorization will invalidate the currently displayed code. Continue?",
+    )) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const issued = await createKioskEnrollmentAuthorization(session.accessToken, kiosk.id);
+      setEnrollmentAuthorization({ ...issued, kioskName: kiosk.name, deviceId: kiosk.deviceId });
+      setNotice("A five-minute one-time enrollment authorization was created. It is shown only in this session.");
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSession(null);
+        setEnrollmentAuthorization(null);
+        setError("Your session has expired. Sign in again.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to create enrollment authorization.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revokeEnrollmentCode() {
+    if (!session || !enrollmentAuthorization) return;
+    if (!window.confirm(
+      "Revoke this unused enrollment authorization? The kiosk operator will need a new code.",
+    )) return;
+    setBusy(true);
+    setError("");
+    try {
+      await revokeKioskEnrollmentAuthorization(
+        session.accessToken,
+        enrollmentAuthorization.kioskId,
+        enrollmentAuthorization.authorizationId,
+      );
+      setEnrollmentAuthorization(null);
+      setNotice("Enrollment authorization revoked.");
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        setSession(null);
+        setEnrollmentAuthorization(null);
+        setError("Your session has expired. Sign in again.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to revoke enrollment authorization.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -165,6 +224,7 @@ export function KioskAdminPortal() {
     setSession(null);
     setKiosks([]);
     closeCredentials();
+    setEnrollmentAuthorization(null);
     setNotice("");
     setError("");
   }
@@ -357,7 +417,7 @@ export function KioskAdminPortal() {
                   <td>{kiosk.softwareVersion ?? "—"}</td>
                   <td className="admin-actions">
                     {kiosk.status !== "REVOKED" && <button type="button" className="admin-button admin-button--small admin-button--secondary" onClick={() => beginEdit(kiosk)} disabled={busy}>Edit</button>}
-                    {kiosk.status === "PENDING" && <button type="button" className="admin-button admin-button--small" onClick={() => void runTransition(kiosk, "activate")} disabled={busy}>Activate</button>}
+                    {kiosk.status === "PENDING" && <><button type="button" className="admin-button admin-button--small admin-button--secondary" onClick={() => void issueEnrollmentAuthorization(kiosk)} disabled={busy}>Create enrollment code</button><button type="button" className="admin-button admin-button--small" onClick={() => void runTransition(kiosk, "activate")} disabled={busy}>Activate</button></>}
                     {kiosk.status === "ACTIVE" && <button type="button" className="admin-button admin-button--small admin-button--secondary" onClick={() => void runTransition(kiosk, "suspend")} disabled={busy}>Suspend</button>}
                     {kiosk.status === "SUSPENDED" && <button type="button" className="admin-button admin-button--small" onClick={() => void runTransition(kiosk, "reactivate")} disabled={busy}>Reactivate</button>}
                     <button type="button" className="admin-button admin-button--small admin-button--secondary" onClick={() => void openCredentials(kiosk)} disabled={busy} aria-label={`Manage credentials for ${kiosk.name}`}>Credentials</button>
@@ -421,6 +481,24 @@ export function KioskAdminPortal() {
               </tbody>
             </table>
           </div>
+        </section>
+      )}
+
+      {enrollmentAuthorization && (
+        <section className="admin-card" aria-labelledby="enrollment-code-title">
+          <div className="admin-card-heading">
+            <div>
+              <h2 id="enrollment-code-title">One-time enrollment code</h2>
+              <p>{enrollmentAuthorization.kioskName} · {enrollmentAuthorization.deviceId}</p>
+            </div>
+            <button type="button" className="admin-button admin-button--danger" onClick={() => void revokeEnrollmentCode()} disabled={busy}>Revoke code</button>
+          </div>
+          <div className="admin-alert" role="note">
+            This is a short-lived, single-use enrollment authorization, not the kiosk credential. Transfer it only to the operator at this assigned device. It expires {formatDate(enrollmentAuthorization.expiresAt)}. Closing or refreshing this page loses the displayed value; create a new authorization if needed.
+            <p><strong>One-time authorization</strong></p>
+            <code>{enrollmentAuthorization.authorization}</code>
+          </div>
+          <p>On the Windows kiosk, enter the kiosk ID, device identifier and this authorization in the FaceAttend desktop setup screen. The desktop main process redeems it and stores the long-lived credential in protected Windows storage.</p>
         </section>
       )}
       <footer className="admin-footer">FaceAttend · Kiosk lifecycle and credential actions are recorded by the backend.</footer>
