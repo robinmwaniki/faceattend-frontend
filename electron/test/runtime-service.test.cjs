@@ -32,7 +32,7 @@ function harness({ fetchImpl, storedCredentials = credentials } = {}) {
         : response({ kioskId, lastSeenAt: "2026-12-30T10:00:00Z", softwareVersion: "1.2.3" });
     }),
     onStatus: (status) => statuses.push(status),
-    randomUUID: () => \`00000000-0000-4000-8000-\${String(++uuid).padStart(12, "0")}\`,
+    randomUUID: () => "00000000-0000-4000-8000-" + String(++uuid).padStart(12, "0"),
     setIntervalImpl: (callback, delay) => {
       timer = { callback, delay };
       return timer;
