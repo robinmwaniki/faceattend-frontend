@@ -156,6 +156,7 @@ function createKioskRuntimeService({
       }
       publish("authenticated", heartbeat.lastSeenAt);
     } catch (error) {
+      if (stopped) return;
       if (error?.code === "NETWORK") {
         publish("offline");
       } else {
