@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { KioskStatusScreen } from "./components/KioskStatusScreen";
 import App from "./App";
@@ -56,6 +56,47 @@ describe("kiosk landing screen", () => {
     publishDesktopStatus?.({ state: "offline", lastHeartbeatAt: null, softwareVersion: "1.2.3" });
     await waitFor(() => expect(screen.getByRole("heading", { name: "Connection unavailable" })).toBeInTheDocument());
     expect(screen.getByRole("status")).toHaveTextContent("approved manual attendance fallback");
+  });
+
+
+  it("hands the short-lived authorization to Electron and clears it after submission", async () => {
+    const enroll = vi.fn().mockResolvedValue({
+      state: "pending_activation",
+      kioskId: "3f5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+      deviceId: "LOBBY-01",
+      credentialId: "8e5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+    });
+    window.faceAttendKiosk = {
+      getStatus: vi.fn().mockResolvedValue({
+        state: "setup",
+        lastHeartbeatAt: null,
+        softwareVersion: "1.2.3",
+      }),
+      enroll,
+      onStatusChange: vi.fn(() => vi.fn()),
+    };
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Enroll this Windows kiosk" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Kiosk ID"), {
+      target: { value: "3f5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10" },
+    });
+    fireEvent.change(screen.getByLabelText("Device identifier"), {
+      target: { value: "LOBBY-01" },
+    });
+    fireEvent.change(screen.getByLabelText("One-time authorization"), {
+      target: { value: "A".repeat(43) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enroll kiosk" }));
+
+    await waitFor(() => expect(enroll).toHaveBeenCalledWith({
+      kioskId: "3f5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
+      deviceId: "LOBBY-01",
+      authorization: "A".repeat(43),
+    }));
+    expect(await screen.findByRole("heading", { name: "Kiosk awaiting activation" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("One-time authorization")).not.toBeInTheDocument();
+    expect(screen.getByText("Secure enrollment completed. A Super Admin must activate this kiosk before it can be used.")).toBeInTheDocument();
   });
 
   it("ignores unexpected data from the desktop bridge instead of rendering it", async () => {

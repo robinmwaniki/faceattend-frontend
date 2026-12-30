@@ -42,6 +42,13 @@ export interface KioskCredentialMetadata {
   active: boolean;
 }
 
+export interface KioskEnrollmentAuthorization {
+  authorizationId: string;
+  kioskId: string;
+  authorization: string;
+  expiresAt: string;
+}
+
 export interface KioskAuthResponse {
   accessToken: string;
   tokenType: string;
@@ -159,5 +166,43 @@ export function revokeKioskCredential(
     `/api/v1/admin/kiosks/${kioskId}/credentials/${credentialId}/revoke`,
     token,
     { method: "POST" },
+  );
+}
+
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ENROLLMENT_AUTHORIZATION_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+/** Creates a short-lived, single-use enrollment authorization; never a kiosk credential. */
+export async function createKioskEnrollmentAuthorization(
+  token: string,
+  kioskId: string,
+): Promise<KioskEnrollmentAuthorization> {
+  const result = await request<KioskEnrollmentAuthorization>(
+    `/api/v1/admin/kiosks/${kioskId}/enrollment-authorizations`,
+    token,
+    { method: "POST", cache: "no-store", credentials: "omit", redirect: "error" },
+  );
+  if (
+    !UUID_PATTERN.test(result.authorizationId) ||
+    result.kioskId !== kioskId ||
+    !ENROLLMENT_AUTHORIZATION_PATTERN.test(result.authorization) ||
+    !Number.isFinite(Date.parse(result.expiresAt))
+  ) {
+    throw new Error("The backend returned an invalid enrollment authorization. Do not use it; request a new one.");
+  }
+  return result;
+}
+
+/** Revokes an unused one-time authorization before its expiry. */
+export function revokeKioskEnrollmentAuthorization(
+  token: string,
+  kioskId: string,
+  authorizationId: string,
+): Promise<void> {
+  return request<void>(
+    `/api/v1/admin/kiosks/${kioskId}/enrollment-authorizations/${authorizationId}/revoke`,
+    token,
+    { method: "POST", cache: "no-store", credentials: "omit", redirect: "error" },
   );
 }
