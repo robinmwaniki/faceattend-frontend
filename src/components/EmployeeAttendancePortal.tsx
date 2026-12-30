@@ -119,17 +119,19 @@ export function EmployeeAttendancePortal() {
           <label>To date<input type="date" min={fromDate || undefined} value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(0); }} /></label>
           <label>Status<select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }}><option value="">All statuses</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option></select></label>
         </div>
-        <div className="admin-table-wrap"><table className="admin-table attendance-table" aria-label="Your attendance sessions">
-          <thead><tr><th scope="col">Work date</th><th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col">Duration</th><th scope="col">Schedule</th><th scope="col">Attendance notes</th></tr></thead>
-          <tbody>
-            {records.map((record) => <tr key={record.sessionId}>
-              <td>{record.workDate}</td><td>{localTime(record.checkInAt)}</td><td>{localTime(record.checkOutAt)}</td><td>{duration(record.workedSeconds)}</td>
-              <td>{record.shiftScheduleCode ?? record.scheduleStatus ?? "—"}</td>
-              <td>{record.checkInCorrected || record.checkOutCorrected ? "A time correction was approved" : "—"}{record.lateMinutes ? ` · ${record.lateMinutes}m late` : ""}{record.earlyDepartureMinutes ? ` · ${record.earlyDepartureMinutes}m early` : ""}</td>
-            </tr>)}
-            {!records.length && <tr><td colSpan={6} className="admin-empty" role="status" aria-live="polite">{busy ? "Loading your attendance…" : "No attendance sessions found for this period."}</td></tr>}
-          </tbody>
-        </table></div>
+        <div className="admin-table-wrap" role="region" aria-label="Scrollable attendance sessions table" tabIndex={0}>
+          <table className="admin-table attendance-table" aria-label="Your attendance sessions">
+            <thead><tr><th scope="col">Work date</th><th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col">Duration</th><th scope="col">Schedule</th><th scope="col">Attendance notes</th></tr></thead>
+            <tbody>
+              {records.map((record) => <tr key={record.sessionId}>
+                <td>{record.workDate}</td><td>{localTime(record.checkInAt)}</td><td>{localTime(record.checkOutAt)}</td><td>{duration(record.workedSeconds)}</td>
+                <td>{record.shiftScheduleCode ?? record.scheduleStatus ?? "—"}</td>
+                <td>{record.checkInCorrected || record.checkOutCorrected ? "A time correction was approved" : "—"}{record.lateMinutes ? ` · ${record.lateMinutes}m late` : ""}{record.earlyDepartureMinutes ? ` · ${record.earlyDepartureMinutes}m early` : ""}</td>
+              </tr>)}
+              {!records.length && <tr><td colSpan={6} className="admin-empty" role="status" aria-live="polite">{busy ? "Loading your attendance…" : "No attendance sessions found for this period."}</td></tr>}
+            </tbody>
+          </table>
+        </div>
         <div className="admin-pagination"><span>{total} records · Page {pages ? page + 1 : 0} of {pages}</span><div><button className="button-secondary" disabled={busy || page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>Previous</button><button className="button-secondary" disabled={busy || page + 1 >= pages} onClick={() => setPage((value) => value + 1)}>Next</button></div></div>
       </section>
       <footer className="admin-footer">FaceAttend · Your attendance information is visible only to your linked employee account.</footer>

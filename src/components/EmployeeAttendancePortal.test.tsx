@@ -61,6 +61,8 @@ describe("employee attendance portal", () => {
 
     expect(await screen.findByRole("heading", { name: "Your attendance history" })).toBeInTheDocument();
     expect(await screen.findByRole("table", { name: "Your attendance sessions" })).toBeInTheDocument();
+    const scrollRegion = screen.getByRole("region", { name: "Scrollable attendance sessions table" });
+    expect(scrollRegion).toHaveAttribute("tabindex", "0");
     expect(await screen.findByRole("status")).toHaveTextContent(
       "No attendance sessions found for this period.",
     );
