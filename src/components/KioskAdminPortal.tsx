@@ -490,6 +490,7 @@ export function KioskAdminPortal() {
             <div>
               <h2 id="enrollment-code-title">One-time enrollment code</h2>
               <p>{enrollmentAuthorization.kioskName} · {enrollmentAuthorization.deviceId}</p>
+              <p>Kiosk ID: <code>{enrollmentAuthorization.kioskId}</code></p>
             </div>
             <button type="button" className="admin-button admin-button--danger" onClick={() => void revokeEnrollmentCode()} disabled={busy}>Revoke code</button>
           </div>
