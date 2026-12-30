@@ -120,12 +120,14 @@ function createKioskRuntimeService({
     inFlight = true;
     try {
       const credentials = await credentialStore.load();
+      if (stopped) return;
       if (!credentials) {
         publish("setup");
         return;
       }
 
       const session = await request("/api/v1/kiosk/session", credentials);
+      if (stopped) return;
       if (
         !session ||
         !UUID_PATTERN.test(session.kioskId) ||
@@ -141,6 +143,7 @@ function createKioskRuntimeService({
         method: "POST",
         body: JSON.stringify({ softwareVersion }),
       });
+      if (stopped) return;
       if (
         !heartbeat ||
         heartbeat.kioskId !== session.kioskId ||
