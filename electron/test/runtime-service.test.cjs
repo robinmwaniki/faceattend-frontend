@@ -57,7 +57,7 @@ test("verifies the active kiosk then records a heartbeat without exposing creden
   assert.equal(h.requests[0].url, "https://api.faceattend.example/api/v1/kiosk/session");
   assert.equal(h.requests[1].url, "https://api.faceattend.example/api/v1/kiosk/heartbeat");
   assert.equal(h.requests[1].options.method, "POST");
-  assert.deepEqual(JSON.parse(h.requests[1].options.body), { softwareVersion: "unknown" });
+  assert.deepEqual(JSON.parse(h.requests[1].options.body), { softwareVersion: "1.2.3" });
 
   const firstHeaders = h.requests[0].options.headers;
   const secondHeaders = h.requests[1].options.headers;
