@@ -215,6 +215,17 @@ export function KioskAdminPortal() {
   }
 
   async function handleLogout() {
+    if (session && enrollmentAuthorization) {
+      try {
+        await revokeKioskEnrollmentAuthorization(
+          session.accessToken,
+          enrollmentAuthorization.kioskId,
+          enrollmentAuthorization.authorizationId,
+        );
+      } catch {
+        // The authorization remains short-lived and expires server-side.
+      }
+    }
     if (session) {
       try {
         await logoutKioskAdmin(session.accessToken);
