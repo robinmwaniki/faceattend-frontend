@@ -1,5 +1,6 @@
 export const KIOSK_DESKTOP_STATES = [
   "setup",
+  "pending_activation",
   "starting",
   "authenticated",
   "offline",
@@ -20,8 +21,22 @@ export interface KioskDesktopSnapshot {
   softwareVersion: string | null;
 }
 
+export interface KioskEnrollmentRequest {
+  kioskId: string;
+  deviceId: string;
+  authorization: string;
+}
+
+export interface KioskEnrollmentResult {
+  state: "pending_activation";
+  kioskId: string;
+  deviceId: string;
+  credentialId: string;
+}
+
 export interface FaceAttendKioskBridge {
   getStatus(): Promise<KioskDesktopSnapshot>;
+  enroll(request: KioskEnrollmentRequest): Promise<KioskEnrollmentResult>;
   onStatusChange(listener: (snapshot: KioskDesktopSnapshot) => void): () => void;
 }
 
