@@ -150,13 +150,13 @@ describe("kiosk fleet administration", () => {
 
 
   it("issues and revokes a short-lived enrollment authorization for a pending kiosk", async () => {
-    const pendingKiosk = { ...kiosk, status: "PENDING" };
     const authorization = {
       authorizationId: "8e5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
       kioskId: "3f5b3a6d-8b3f-4e21-9f43-6e7b1a2c9d10",
       authorization: "A".repeat(43),
       expiresAt: "2026-12-30T13:15:00Z",
     };
+    const pendingKiosk = { ...kiosk, id: authorization.kioskId, status: "PENDING" };
     const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.endsWith("/api/v1/auth/login")) return response(admin);
