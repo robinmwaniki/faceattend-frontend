@@ -38,6 +38,7 @@ function createKioskRuntimeService({
   setIntervalImpl = setInterval,
   clearIntervalImpl = clearInterval,
   randomUUID = () => require("node:crypto").randomUUID(),
+  softwareVersion = "unknown",
 }) {
   if (!credentialStore || typeof credentialStore.load !== "function") {
     throw new TypeError("A protected credential store is required.");
@@ -55,7 +56,7 @@ function createKioskRuntimeService({
     onStatus(Object.freeze({
       state,
       lastHeartbeatAt,
-      softwareVersion: null,
+      softwareVersion,
     }));
   }
 
@@ -124,7 +125,6 @@ function createKioskRuntimeService({
         return;
       }
 
-      publish("starting");
       const session = await request("/api/v1/kiosk/session", credentials);
       if (
         !session ||
@@ -137,7 +137,6 @@ function createKioskRuntimeService({
         throw error;
       }
 
-      const softwareVersion = process.env.npm_package_version || "unknown";
       const heartbeat = await request("/api/v1/kiosk/heartbeat", credentials, {
         method: "POST",
         body: JSON.stringify({ softwareVersion }),
