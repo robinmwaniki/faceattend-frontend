@@ -2,7 +2,8 @@
 
 ## Automated checks already in the frontend
 
-- `src/styles.accessibility.test.ts` guards the shared stylesheet's visible focus indicator, 44-pixel native-control target baseline, reduced-motion override, forced-colors treatment, narrow-screen breakpoints and horizontally scrollable HR data tables. These are source-level regression checks; they do not measure rendered geometry or certify browser behavior.\n- `src/accessibility-contrast.test.ts` calculates WCAG relative luminance and contrast ratios for the documented secondary text and primary action colors against white, failing if either drops below 4.5:1. This covers only those explicit color pairs, not every rendered component/state.
+- `src/styles.accessibility.test.ts` guards the shared stylesheet's visible focus indicator, 44-pixel native-control target baseline, reduced-motion override, forced-colors treatment, narrow-screen breakpoints and horizontally scrollable HR data tables. These are source-level regression checks; they do not measure rendered geometry or certify browser behavior.
+- `src/accessibility-contrast.test.ts` calculates WCAG relative luminance and contrast ratios for the documented secondary text and primary action colors against white, failing if either drops below 4.5:1. This covers only those explicit color pairs, not every rendered component/state.
 - `src/App.test.tsx` checks the kiosk status region, accessible status announcements and the kiosk's setup/offline/maintenance/error states.
 - `src/components/AdminPortal.test.tsx` checks labelled sign-in controls, role-denial feedback and HR employee workflows.
 - `src/components/KioskAdminPortal.test.tsx` checks labelled sign-in controls, role denial, explicit confirmation for lifecycle changes and status announcements.
