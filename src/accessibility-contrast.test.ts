@@ -11,6 +11,9 @@ function relativeLuminance(hex: string): number {
     const value = Number.parseInt(channel, 16) / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
+  if (red === undefined || green === undefined || blue === undefined) {
+    throw new Error("Expected red, green and blue color channels");
+  }
 
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
@@ -21,7 +24,12 @@ function contrastRatio(foreground: string, background: string): number {
     relativeLuminance(background),
   ].sort((left, right) => right - left);
 
-  return (luminances[0] + 0.05) / (luminances[1] + 0.05);
+  const [lighter, darker] = luminances;
+  if (lighter === undefined || darker === undefined) {
+    throw new Error("Expected two color luminance values");
+  }
+
+  return (lighter + 0.05) / (darker + 0.05);
 }
 
 describe("documented accessibility text contrast", () => {
